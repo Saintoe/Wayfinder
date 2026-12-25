@@ -6,13 +6,18 @@ import planner as p
 
 def library():
  root=Path(os.environ.get('POE2_BUILDS',Path.home()/'Documents'/'Path of Building (PoE2)'/'Builds')).resolve()
+ roots=[(root,'Documents')]
+ if os.environ.get('POE2_POB'):
+  own=Path(os.environ['POE2_POB'])/'Builds'
+  if own!=root and not own.is_symlink():roots.append((own,'Portable'))
  result={}
- if root.is_dir():
-  for f in root.rglob('*.xml'):
+ for folder,label in roots:
+  if not folder.is_dir():continue
+  for f in folder.rglob('*.xml'):
    try:
     if f.resolve()!=f or f.is_symlink() or not f.is_file() or f.stat().st_size>5000000:continue
     key=hashlib.sha256(str(f).encode()).hexdigest()
-    result[key]=(f,dict(id=key,name=str(f.relative_to(root)),modified=f.stat().st_mtime_ns))
+    result[key]=(f,dict(id=key,name=str(f.relative_to(folder)),origin=label,modified=f.stat().st_mtime_ns))
    except OSError:continue
  return result
 

@@ -1,26 +1,31 @@
-WAYFINDER CONNECTED   /   0.2.0-beta.2
+WAYFINDER CONNECTED   /   0.2.0-beta.3
 Windows x64 • English / 简体中文 • 中文说明见下方
 
 ONE-TIME SETUP
 1. If upgrading, use Quit Wayfinder at the bottom of the old page first.
-   Extract the entire new ZIP into a fresh folder. Run Start Wayfinder.cmd.
-   Open the local page at http://127.0.0.1:48958/
-   Install the English Path of Building Community for PoE 2 first.
-   https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases
-2. If asked, open the folder containing Path of Building-PoE2.exe in Explorer.
-   Press Ctrl+L then Ctrl+C. Paste into Wayfinder and click Use this location.
-   You can also paste the full executable path or click Browse for .exe.
-   Only use a trusted PoB 2 installation. The character XML comes later.
-   If you see Price All ready, skip to step 3. Otherwise close PoB, click Enable
-   Price All and confirm. Reopen PoB. The patch only supports the exact stock
-   TradeQuery.lua tested with PoB 2 v0.27.0. Different files are left alone.
-   If you do not wish to modify PoB, use manual offers or the Community ZIP.
+   Extract everything to a fresh writable folder such as C:\Games\Wayfinder.
+   Double-click Start Wayfinder.cmd. The local page uses http://127.0.0.1:48958/
+2. Click Open bundled PoB. If a different copy is selected, click Use bundled
+   PoB first. The included English PoB 2 v0.28.0 has all three buttons ready.
+   No separate installation or uninstall is needed. Close the old PoB first.
+   To keep builds, back up the XML files in Documents\Path of Building (PoE2)\Builds
+   or the old portable Builds folder. Copy the XML files to PoB\Builds if needed.
+   Verify them in the new copy. Only then, if desired, uninstall the old installed
+   copy via Windows Settings → Apps → Installed apps. Keep old portable folders
+   as backups. Never share your used folder or Settings.xml.
+
+   Change installation works even with a build open. Cancel keeps the current
+   session. For an external copy select the trusted PoB 2 folder or .exe.
+   To add buttons to a recognized stock 0.27.0 or 0.28.0 panel, close PoB,
+   click Enable Price All and reopen it. Unknown versions are left alone.
+   If an upstream update replaces the buttons, use Recheck. Switch to a fresh
+   Connected ZIP if your updated panel is unsupported.
 3. Import your character in PoB. Check active equipment, tree, main skill and
    configuration. Press Ctrl+S. Keep this same build and equipment set open.
 
 ONE PLAN OUT, ONE BATCH BACK
-1. Wayfinder → Connect to saved build. Choose a save from Documents →
-   Path of Building (PoE2) → Builds or use Browse XML. Set your actual English
+1. Wayfinder → Connect to saved build. Choose your save from PoB\Builds or
+   Documents\Path of Building (PoE2)\Builds, or use Browse XML. Set your actual English
    league name, remaining budget, skills, defenses and locked equipment.
    The optional guide XML only supplies base types and unique names.
 2. Gear → Copy searches to PoB. One clipboard message covers all matching,
@@ -67,7 +72,7 @@ SCOPE AND LOCAL DATA
 • One build per session. The browser stores language and theme. Remember is
   optional per XML and equipment set. Uncheck to remove the saved plan.
   Only use trusted XML. The app runs on loopback. Use Quit to stop the server.
-  The selected PoB path and verified original file backup are kept under
+  The selected PoB path and optional external panel backup are kept under
   %LOCALAPPDATA%\WayfinderConnected. To undo, close PoB, close the build in
   Wayfinder and click Restore original PoB panel. Existing panels without a
   Connected backup use the original installer's undo function. The app refuses
@@ -79,13 +84,15 @@ SCOPE AND LOCAL DATA
 WAYFINDER 互联版   /   快速上手
 
 首次使用
-升级前请在旧版页面底部点击“退出 Wayfinder”。将新版本完整解压到新文件夹，
-运行 Start Wayfinder.cmd。若需选择安装位置，请打开包含 Path of Building-PoE2.exe
-的文件夹，按 Ctrl+L、Ctrl+C，粘贴到网页并点击“使用此路径”。也可直接选择该
-程序文件。请仅选择可信的英文版 PoB 2 安装目录。稍后再选择角色 XML。
-如显示“已连接 Price All”，无需重复安装。否则先关闭 PoB，在首页点击“启用
-Price All”并确认，然后重启 PoB。仅支持与已测试的 0.27.0 交易面板完全相同的
-文件。只修改 Classes/TradeQuery.lua。若不希望修改 PoB，可用社区版或手动报价。
+升级前先点击旧版页面底部的“退出 Wayfinder”，关闭旧 PoB。完整解压到新文件夹，
+运行 Start Wayfinder.cmd。点击“打开内置 PoB”。若之前选择了其他版本，先点击
+“使用内置 PoB”。内置英文 PoB 2 v0.28.0 已包含三个交易按钮，无需另装或卸载。
+请备份文档中 Path of Building (PoE2)\Builds 或旧便携版 Builds 里的 XML 文件，
+按需复制到新包的 PoB\Builds。验证存档后，如需卸载旧安装版，可前往 Windows
+设置 → 应用 → 已安装的应用。旧便携版可保留为备份。请勿分享使用过的目录。
+打开构筑后仍可点击“更改安装位置”，取消后可返回。外部原版 0.27.0 或 0.28.0
+面板通过校验后可先关闭 PoB，再点“启用 Price All”并重开。更新后若按钮消失，
+请点“重新检查”。若不兼容，请重新解压互联版，使用内置 PoB。
 
 每次升级
 1. 在 PoB 导入角色并保存。Wayfinder 点击“连接角色存档”，选择同一角色，
@@ -117,6 +124,9 @@ Price All”并确认，然后重启 PoB。仅支持与已测试的 0.27.0 交�
 NOTICES / 声明
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 本产品与 Grinding Gear Games 无关联，亦未获其认可。
+Portable Path of Building Community for PoE 2 v0.28.0 is included under PoB.
+Only Classes/TradeQuery.lua is modified for Wayfinder. See PoB\LICENSE.md.
+https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/tag/v0.28.0
 Independent community utility. Path of Building Community headless Lua components
 are included under app\PoB-LICENSE.md. Python 3.14.11 embedded distribution is
 included under runtime\LICENSE.txt. The module search path includes the app folder.

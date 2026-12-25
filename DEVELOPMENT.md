@@ -21,8 +21,27 @@ if (Test-Path tests\test_location.py) { .\runtime\python.exe -B -X utf8 tests\te
 .\runtime\python.exe -B -X utf8 app\server.py
 ```
 
-The local interface uses port 48957 for Community and 48958 for Connected. Keep the server on loopback. To build a portable distribution include the edition's app, tests, runtime, readme and launcher, with the Python and PoB notices intact. Exclude caches, account details, saves, local settings, clipboard data, backups and logs.
+The local interface uses port 48957 for Community and 48958 for Connected. Keep the server on loopback. Connected releases must always include the modified portable PoB. Exclude caches, account details, saves, local settings, clipboard data, backups and logs.
 
 ## Testing
 
 The offline checks use synthetic items. They do not contact the market, use a real clipboard or patch an installed PoB. Test panel installation and recovery only on a disposable copy of the supported version. Never bypass the panel digest check when PoB changes.
+
+## Package Connected on Windows
+
+Use a clean checkout and Python 3.11 or later. From the repository root, run the packaging script with the official [Python 3.14.11 embedded x64 ZIP](https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip), the [PoB 2 v0.28.0 portable ZIP](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/download/v0.28.0/PathOfBuildingCommunity-PoE2-Portable.zip) and the output folder.
+
+~~~powershell
+python -B package_connected.py python-3.14.11-embed-amd64.zip PathOfBuildingCommunity-PoE2-Portable.zip Release
+~~~
+
+Both archives are mandatory and pinned by SHA-256. The packager uses an explicit file list, applies the verified trade panel, reads back every file, checks all three buttons and emits a ZIP and checksum. Never build a release from a used PoB directory. When updating PoB, review licensing, executable, stock and patched panel hashes, update the pins and test again.
+
+Extract the Windows ZIP to a fresh folder. From its Wayfinder Connected folder run all checks including the portable integration tests.
+
+~~~powershell
+Get-ChildItem tests/*.py | ForEach-Object {
+    .\runtime\python.exe -B -X utf8 $_.FullName -v
+    if ($LASTEXITCODE) { throw "Test failed" }
+}
+~~~

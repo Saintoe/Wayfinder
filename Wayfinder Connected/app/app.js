@@ -21,6 +21,7 @@ function label(k){
  return names[k]?T(...names[k]):k
 }
 const errors={
+ bundle:['Open PoB manually from the PoB folder in the extracted package. If files are missing, extract the entire ZIP again.','请从解压后的 PoB 文件夹手动运行程序。若缺少文件，请重新完整解压。'],
  panel:['This panel is unsupported or has changed. No patch applied.','不支持此版本或面板已更改。未应用补丁。'],
  write:['Cannot write the PoB folder or backup. Close PoB and use a writable installation.','无法写入 PoB 目录或备份。请关闭 PoB 并使用可写的安装目录。'],
  packet:['Use Copy results for Wayfinder in PoB. Paste the complete batch into step 3 with Ctrl+V.','在 PoB 点击 Copy results for Wayfinder，然后在第 3 步按 Ctrl+V 粘贴整批结果。'],
@@ -83,7 +84,7 @@ function theme(){
 function start(){
  if(!ready||editingInstall)return locator();
  const steps=[[T('Open your character','打开角色'),T('Pick your saved PoB 2 XML. Use any class, with or without a guide.','选择 PoB 2 的 XML 存档。职业不限，无需攻略。')],[T('Choose your priorities','确定提升目标'),T('Set spending limits, protect essential items and pick damage skills.','设置预算、锁定核心装备并选择输出技能。')],[T('Compare complete setups','比较整套方案'),T('Price unlocked slots in PoB and compare the whole batch in Wayfinder.','PoB 批量询价，Wayfinder 比较整套方案。')]];
- return connection()+'<section class="hero"><div class="stack"><span class="eyebrow">'+T('POE 2  /  CONNECTED','流放之路 2  /  互联版')+'</span><h1>'+T('Which upgrades are worth buying?','哪些装备值得换？')+'</h1><p>'+T('Compare gear on your own build before spending a single orb.','先在你的构筑上比较装备，再决定如何花费通货。')+'</p>'+libraryPicker()+'<div class="line">'+button('file',T('Browse XML','选择 XML'),'primary')+button('changeInstall',T('Change installation','更改安装位置'))+'</div><small>'+T('Your XML stays on this PC. Find it in Documents → Path of Building (PoE2) → Builds.','XML 仅在本机处理。存档通常位于 文档 → Path of Building (PoE2) → Builds。')+'</small></div><div class="steps">'+steps.map(([h,t],i)=>'<div class="step"><span class="pip">'+(i+1)+'</span><div><h3>'+h+'</h3><p>'+t+'</p></div></div>').join('')+'</div></section>'
+ return connection()+'<section class="hero"><div class="stack"><span class="eyebrow">'+T('POE 2  /  CONNECTED','流放之路 2  /  互联版')+'</span><h1>'+T('Which upgrades are worth buying?','哪些装备值得换？')+'</h1><p>'+T('Compare gear on your own build before spending a single orb.','先在你的构筑上比较装备，再决定如何花费通货。')+'</p>'+libraryPicker()+'<div class="line">'+button('file',T('Browse XML','选择 XML'),'primary')+(!savedBuilds.length?button('refreshList',T('Refresh saves','刷新存档')):'')+'</div><small>'+T('Save with Ctrl+S in PoB, then refresh the list. Use Browse XML for a custom save folder.','在 PoB 按 Ctrl+S 后刷新列表。自定义存档目录请点击选择 XML。')+'</small></div><div class="steps">'+steps.map(([h,t],i)=>'<div class="step"><span class="pip">'+(i+1)+'</span><div><h3>'+h+'</h3><p>'+t+'</p></div></div>').join('')+'</div></section>'
 }
 function skill(k){
  const x=b.skills[k];return x?x.name+(x.part!==x.name?' · '+x.part:'')+' #'+k.split('.')[0]:T('Saved skill','存档技能')
@@ -184,10 +185,10 @@ function render(top=false){
  const opened=[...$('app').querySelectorAll('details')].map(x=>x.open);
  theme();
  document.title=T('Wayfinder · Connected','Wayfinder · 互联版');
- document.querySelector('footer').innerHTML='<div class="row"><span>0.2.0-beta.2 · '+T("This product isn’t affiliated with or endorsed by Grinding Gear Games in any way.","本产品与 Grinding Gear Games 无关联，亦未获其认可。")+'</span>'+button('quit',T('Quit Wayfinder','退出 Wayfinder'))+'</div>';
- $('app').innerHTML=!b?start():'<section class="stack"><div class="row"><h2>'+esc(b.hero)+' · '+T('Level ','等级 ')+num(b.level)+'</h2><div class="line">'+
+ document.querySelector('footer').innerHTML='<div class="row"><span>0.2.0-beta.3 · '+T("This product isn’t affiliated with or endorsed by Grinding Gear Games in any way.","本产品与 Grinding Gear Games 无关联，亦未获其认可。")+'</span>'+button('quit',T('Quit Wayfinder','退出 Wayfinder'))+'</div>';
+ $('app').innerHTML=editingInstall?locator():!b?start():'<section class="stack"><div class="row"><h2>'+esc(b.hero)+' · '+T('Level ','等级 ')+num(b.level)+'</h2><div class="line">'+
  (Object.keys(b.sets).length>1?select('itemset',T('Equipment set','装备组'),b.itemset,Object.entries(b.sets)):'')+
- (libraryId?button('reloadSave',T('Reload PoB save','重新读取 PoB 存档')):'')+button('close',T('Close build','关闭构筑'))+'</div></div>'+
+ button('changeInstall',T('Change installation','更改安装位置'))+(libraryId?button('reloadSave',T('Reload PoB save','重新读取 PoB 存档')):'')+button('close',T('Close build','关闭构筑'))+'</div></div>'+
  (b.warnings.length?'<div class="bad">'+esc(b.warnings.join(' · '))+'</div>':'')+
  (page===1?metrics(b.stats):'')+
  '<nav class="line tabbar">'+[T('Goals','目标'),T('Gear','装备'),T('Results','方案')].map((t,i)=>button('page',(i+1)+'  '+t,page===i+1?'primary':'',i+1)).join('')+'</nav></section>'+
@@ -233,6 +234,9 @@ function act(action,value){
  case 'file':case 'ref':$(action).click();break;
  case 'browse':return pickLocation();
  case 'savePath':return saveLocation();
+ case 'useBundle':return saveLocation(true);
+ case 'openBundle':return task('PoB…',async()=>{await api('launchBundled');notify(T('Starting the bundled PoB. Use this copy for Price All.','正在打开内置 PoB。请使用该版本进行批量询价。'))});
+ case 'recheck':return task('PoB…',async()=>{await detectConnection();notify(T('Connection checked.','已重新检查连接。'))});
  case 'changeInstall':editingInstall=true;installDraft=installedFolder;installError='';render(true);$('installPath').select();break;
  case 'backInstall':editingInstall=false;pickerPending=false;pickerAttempt++;installDraft=installError='';render(true);break;
  case 'close':

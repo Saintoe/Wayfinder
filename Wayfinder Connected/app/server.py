@@ -3,9 +3,9 @@ import atexit, json, os, secrets, subprocess, sys, threading, time, webbrowser
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 import planner as p
-import panel,bridge,hashlib
+import panel,bridge,hashlib,re
 
-VERSION='0.2.0-beta.2'
+VERSION='0.2.0-beta.3'
 PORT=48958
 ROOT=f'http://127.0.0.1:{PORT}'
 HOME=Path(__file__).resolve().parent
@@ -40,15 +40,59 @@ def install(path):
  os.environ['POE2_POB']=str(folder)
  return True
 
+def bundled():
+ try:
+  if panel.BUNDLE.is_symlink() or panel.BUNDLE.resolve()!=panel.BUNDLE:return None
+  return installation(panel.BUNDLE)
+ except (ValueError,OSError):return None
+
+def selected():
+ try:
+  path=CFG.read_text(encoding='utf-8-sig').strip()
+  return bundled() if path=='@bundle' else path
+ except (OSError,UnicodeError):return None
+
 def detect():
- candidates=[os.environ.get('POE2_POB')]
- try:candidates.append(CFG.read_text(encoding='utf-8-sig').strip())
- except (OSError,UnicodeError):pass
+ explicit=os.environ.get('POE2_POB')
+ if explicit and install(explicit):return True
+ pref=selected()
+ # Older versions may have saved an incompatible path. Favor a complete portable
+ # copy over an unrecognized panel unless the user explicitly selected it.
+ if pref and install(pref):
+  if panel.status() in ('original','installed','existing') or not bundled():return True
+ if install(bundled()):return True
  for key in ('ProgramFiles','ProgramFiles(x86)','LOCALAPPDATA','APPDATA'):
   if key in os.environ:
    for sub in ('','Programs'):
-    candidates.append(Path(os.environ[key])/sub/'Path of Building Community (PoE2)')
- return any(install(path) for path in candidates)
+    if install(Path(os.environ[key])/sub/'Path of Building Community (PoE2)'):return True
+ os.environ.pop('POE2_POB',None)
+ return False
+
+def connection():
+ ready=detect()
+ folder=os.environ.get('POE2_POB','')
+ bundle=bundled()
+ status,code=panel.inspect_panel() if ready else ('missing','')
+ version=''
+ if ready:
+  try:
+   with (Path(folder)/'manifest.xml').open('rb') as f:
+    match=re.search(rb'<Version\b[^>]*\bnumber=["\x27]([0-9.]+)',f.read(4096))
+   if match:version=match[1].decode('ascii')
+  except OSError:pass
+ return dict(ready=ready,folder=folder,panel=status,panelCode=code,pobVersion=version,
+             version=VERSION,hasBundle=bool(bundle),usingBundle=bool(bundle and ready and Path(folder)==bundle))
+
+def launch_bundled():
+ root=bundled()
+ if not root or root!=Path(os.environ.get('POE2_POB','')):raise ValueError('bundle')
+ exe=root/EXE
+ try:
+  if exe.resolve()!=exe or panel.sha(exe.read_bytes())!='ae3a82b69815c2dbe4517faca1cb7a3474b556a1b63546fb23a909dd302cd2ad':
+   raise ValueError('bundle')
+  subprocess.Popen([str(exe)],cwd=root,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+ except OSError:raise ValueError('bundle')
+ return True
 
 def cancel_picker():
  with picker_lock:
@@ -78,7 +122,7 @@ def save_installation(value):
  except OSError:raise ValueError('path')
  try:
   CFG.parent.mkdir(parents=True,exist_ok=True)
-  CFG.write_text(str(folder),encoding='utf8')
+  CFG.write_text('@bundle' if folder==bundled() else str(folder),encoding='utf8')
  except OSError:raise ValueError('config')
  cancel_picker()
  p.close();state.clear();job.clear();p.cache.clear();p.parse.cache_clear();p.passives.graph.cache_clear()
@@ -87,12 +131,13 @@ def save_installation(value):
 
 def request(d):
  action=d['action']
- if action=='status':return dict(ready=detect(),panel=panel.status(),folder=os.environ.get('POE2_POB',''),version=VERSION)
  if action=='progress':return job.copy() if d.get('id')==job.get('id') else dict(error='expired')
  if action=='browse':return browse()
  if not gate.acquire(False):raise ValueError('busy')
  try:
-  if action=='location':return save_installation(d.get('path'))
+  if action=='status':return connection()
+  if action=='launchBundled':return launch_bundled()
+  if action=='location':return save_installation(bundled() if d.get('useBundle') else d.get('path'))
   if action=='library':return bridge.builds()
   if action=='read':return bridge.read(d['library'])
   if action=='panel':

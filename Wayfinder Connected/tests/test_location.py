@@ -13,7 +13,7 @@ class Location(unittest.TestCase):
   self.folder.mkdir()
   for name in (s.EXE,'Launch.lua','lua51.dll','GameVersions.lua'):
    (self.folder/name).touch()
-  for change in (patch.object(s,'CFG',self.root/'settings'/'pob.txt'),patch.dict(os.environ,{})):
+  for change in (patch.object(s.panel,'BUNDLE',self.root/'PoB'),patch.object(s,'CFG',self.root/'settings'/'pob.txt'),patch.dict(os.environ,{})):
    change.start();self.addCleanup(change.stop)
   os.environ.pop('POE2_POB',None)
 
@@ -34,6 +34,17 @@ class Location(unittest.TestCase):
    self.assertEqual(s.CFG.read_text('utf8'),str(self.folder))
   (self.folder/'Launch.lua').unlink()
   with self.assertRaisesRegex(ValueError,'incomplete'):s.installation(self.folder)
+
+ def test_portable_and_manual_switch(self):
+  import shutil
+  shutil.copytree(self.folder,s.panel.BUNDLE)
+  self.assertTrue(s.connection()['usingBundle'])
+  s.save_installation(self.folder)
+  self.assertFalse(s.connection()['usingBundle'])
+  self.assertEqual(s.connection()['panel'],'missing')
+  s.request({'action':'location','useBundle':True})
+  self.assertTrue(s.connection()['usingBundle'])
+  self.assertEqual(s.CFG.read_text('utf8'),'@bundle')
 
  def test_picker_separate_from_planner(self):
   with patch.object(s.subprocess,'Popen') as mock:
