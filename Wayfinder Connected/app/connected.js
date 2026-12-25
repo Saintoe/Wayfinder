@@ -1,4 +1,4 @@
-let hasBundle=false,usingBundle=false,pobVersion='',panelCode='';
+let lite=false,hasBundle=false,usingBundle=false,pobVersion='',panelCode='';
 let editingInstall=false,installedFolder='',installDraft='',installError='',pickerPending=false,pickerAttempt=0;
 const locationHelp={
  path:['Paste an existing local folder or the full path to Path of Building-PoE2.exe.','请粘贴本机已有的文件夹路径或 Path of Building-PoE2.exe 的完整路径。'],
@@ -17,6 +17,7 @@ function locator(){
  (ready?button('backInstall',T('Cancel','取消')):link('https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases',T('Get PoB 2','下载 PoB 2')))+'</div>'+
  (hasBundle?'<div class="line">'+button('useBundle',T('Use bundled PoB','使用内置 PoB'),'primary')+'<small>'+T('Ready to use. No folder selection needed.','已配置好，无需选择安装目录。')+'</small></div>':'')+
  '<h1>'+T('Locate Path of Building 2','选择 PoB 2 安装位置')+'</h1>'+
+ (lite?'<p>'+T('Connected Lite uses your existing English PoB 2. You can also select the PoB folder from a previous full Connected download.','精简版复用电脑上的英文 PoB 2，也可选择完整互联版中的 PoB 文件夹。')+'</p>':'')+
  '<p>'+T('Open the folder containing <b>Path of Building-PoE2.exe</b> in File Explorer. Press <b>Ctrl+L</b>, then <b>Ctrl+C</b> and paste the address here.','在文件资源管理器中打开 <b>Path of Building-PoE2.exe</b> 所在的文件夹，按 <b>Ctrl+L</b>，再按 <b>Ctrl+C</b>，将地址粘贴到下方。')+'</p>'+
  '<label for="installPath">'+T('Installation folder or .exe path','安装目录或程序路径')+'<input type="text" id="installPath" spellcheck="false" autocomplete="off" maxlength="32767" value="'+esc(installDraft)+'" placeholder="C:\\Program Files\\Path of Building Community (PoE2)" aria-describedby="installMessage"></label>'+
  '<p id="installMessage" role="status" class="'+(msg&&!['cancel','picking'].includes(msg)?'bad':'note')+'">'+(msg?esc(locationHelp[msg]?T(...locationHelp[msg]):error(msg)):T('Use only a trusted PoB 2 installation. Select your character XML in the next step.','请仅使用可信的 PoB 2 安装目录。下一步再选择角色 XML 存档。'))+'</p>'+
@@ -107,7 +108,7 @@ document.addEventListener('visibilitychange',scanSaves);
 setInterval(scanSaves,5000);
 async function detectConnection(){
  ++libraryGeneration;
- const st=await api('status');if(installedFolder!==st.folder)manualBuild='';ready=st.ready;panelState=st.panel;installedFolder=st.folder||'';
+ const st=await api('status');lite=!!st.lite;if(installedFolder!==st.folder)manualBuild='';ready=st.ready;panelState=st.panel;installedFolder=st.folder||'';
  hasBundle=st.hasBundle;usingBundle=st.usingBundle;pobVersion=st.pobVersion;panelCode=st.panelCode;
  if(ready){
   try{setLibrary(await api('library'))}catch{setLibrary([])}
@@ -139,7 +140,7 @@ function shopping(){
   controls+check('mixGaps',T('Try less represented currencies on repeat mixed searches','重复混合搜索优先补齐其他通货报价'),s.mixGaps)+'<small>'+T('Flexible caps allow up to half the wallet for weapons and a chest, a quarter for other slots. The final set must fit the total budget. Trade priorities follow Build goals.','灵活上限允许武器和胸甲使用最多一半预算，其他部位四分之一，最终整套仍需在预算内。交易优先级取自构筑目标。')+'</small>')+
  '<div class="line">'+button('sendPlan',T('Copy searches to PoB →','复制搜索到 PoB →'),'primary')+compareButton+button('page',T('Edit budget','调整预算'),'',1)+'</div>'+recap()+'</section>'+manual;
  return '<section class="stack" id="handoff"><div class="row"><span class="chip">'+esc(s.league)+' · '+transfer.chosen.length+T(' searches',' 个搜索')+'</span>'+button('editSelection',T('Edit slots','修改部位'))+'</div>'+
- '<h2>'+T('Switch to the bundled PoB','切换到内置 PoB')+'</h2>'+
+ '<h2>'+(usingBundle?T('Switch to the bundled PoB','切换到内置 PoB'):T('Switch to your selected PoB','切换到所选 PoB'))+'</h2>'+
  (transfer.manual?'<p>'+T('First copy this text with Ctrl+C.','请先按 Ctrl+C 复制下方文字。')+'</p><textarea id="wire" readonly>'+esc(transfer.wire)+'</textarea>':'<b class="good">'+T('✓ Searches copied. Keep the clipboard unchanged.','✓ 已复制搜索，请勿覆盖剪贴板。')+'</b>')+
   (transfer.missing.length?'<p class="bad">'+T('Choose a base or unique below','请在下方选择基底或暗金')+' · '+esc(transfer.missing.map(label).join(', '))+'</p>':'')+
   fold(T('Check search caps','核对价格上限'),transfer.chosen.map(x=>'<div class="row"><span>'+esc(label(x.slot)+' '+x.target)+'</span><b>'+esc(money({[x.coin]:x.cap}))+'</b></div>').join(''))+
@@ -164,9 +165,9 @@ function connectedAct(action,value){
  });
  case 'panel':{
   const msg=value==='enable'?T('Close PoB. Back up and modify Classes/TradeQuery.lua in your selected installation?','请关闭 PoB。确定备份并修改所选安装目录中的 Classes/TradeQuery.lua 吗？'):T('Close PoB. Restore the verified original TradeQuery.lua?','请关闭 PoB。确认恢复已验证的原始 TradeQuery.lua 吗？');
-  if(!confirm(msg))return;
+  if(!confirm(msg+'\n\n'+installedFolder))return;
   return task('PoB…',async()=>{
-   panelState=await api('panel',{operation:value,confirm:'TradeQuery.lua'});invalidateTransfer();await detectConnection();notify(T('Reopen PoB to apply the change.','请重新打开 PoB 使更改生效。'))
+   panelState=await api('panel',{operation:value,confirm:'TradeQuery.lua',folder:installedFolder,panelCode});invalidateTransfer();await detectConnection();notify(T('Reopen PoB to apply the change.','请重新打开 PoB 使更改生效。'))
   })
  }
  case 'refreshSlot':s.scope=value;plan=searchList=null;s.bridgeCoin='auto';page=2;invalidateTransfer();save();render(true);return;
@@ -190,4 +191,24 @@ function connectedAct(action,value){
   transfer=null;render();await compare()
  })
  }
+}
+
+function externalSetup(){
+ const ok=panelOK(),stock=panelState==='original';
+ const saves='<div class="stack">'+libraryPicker()+'<div class="line">'+button('file',T('Browse XML','选择 XML'))+(!savedBuilds.length?button('refreshList',T('Refresh saves','刷新存档')):'')+'</div></div>';
+ if(!stock&&!ok)return connection()+saves;
+ const installButtons='<div class="line">'+button('changeInstall',T('Change installation','更改安装位置'))+button('recheck',T('Recheck','重新检查'))+
+ (hasBundle?button('useBundle',T('Use bundled PoB','使用内置 PoB')):'')+'</div>';
+ return '<section class="stack welcome"><div class="row"><span class="eyebrow">WAYFINDER / CONNECTED'+(lite?' LITE':'')+'</span><span class="chip">PoB '+esc(pobVersion)+' · '+(ok?T('Price All ready','已连接 Price All'):T('Stock panel','原版面板'))+'</span></div>'+
+ '<h1>'+ (stock?T('Connect your installed PoB','连接已安装的 PoB'):T('Connect your character','连接角色存档'))+'</h1>'+
+ '<small class="locationPath">'+esc(installedFolder)+'</small>'+
+ (stock?'<p>'+T('Close PoB first. Enable Price All backs up Classes/TradeQuery.lua and adds these three buttons. Your builds stay where they are.','先关闭 PoB。启用 Price All 将备份 Classes/TradeQuery.lua 并添加以下三个按钮。存档位置不变。')+'</p>'+
+ '<div class="handoff"><div>Fill from Wayfinder</div><div>Price All</div><div>Copy results for Wayfinder</div></div>'+
+ '<div>'+button('panel',T('Enable Price All','启用 Price All'),'primary','enable')+'</div>'+
+ '<small>'+T('After enabling, reopen the same PoB. If an update resets the buttons, click Recheck.','启用后请重新打开同一份 PoB。若更新后按钮消失，请点击重新检查。')+'</small>'+
+ installButtons+fold(T('Continue without modifying PoB · manual entry','保留原版 PoB · 手动添加报价'),saves):
+ '<p>'+T('Open this copy of PoB. Import or open your character, check your gear and skills, then press Ctrl+S. Choose the same save below.','请打开上方路径的 PoB。导入或打开角色，核实装备与技能，按 Ctrl+S 保存，在下方选择同一存档。')+'</p>'+
+ saves+installButtons+
+ (panelState==='installed'?fold(T('Undo the trade panel change','还原交易面板'),'<p>'+T('Close PoB, then restore the verified backup for this installation.','关闭 PoB，然后还原这份安装的已校验备份。')+'</p>'+button('panel',T('Restore original PoB panel','还原原版面板'),'','undo')):
+ '<small>'+T('This copy already has the three buttons. No changes needed.','此版本已有三个按钮，无需修改。')+'</small>'))+'</section>'
 }

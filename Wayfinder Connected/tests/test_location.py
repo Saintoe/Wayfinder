@@ -37,6 +37,9 @@ class Location(unittest.TestCase):
 
  def test_portable_and_manual_switch(self):
   import shutil
+  with patch.object(s,'LITE',False):self.check_full_install(shutil)
+
+ def check_full_install(self,shutil):
   shutil.copytree(self.folder,s.panel.BUNDLE)
   self.assertTrue(s.connection()['usingBundle'])
   s.save_installation(self.folder)
@@ -45,6 +48,26 @@ class Location(unittest.TestCase):
   s.request({'action':'location','useBundle':True})
   self.assertTrue(s.connection()['usingBundle'])
   self.assertEqual(s.CFG.read_text('utf8'),'@bundle')
+
+ def test_lite_reuses_explicit_full_path_and_ignores_bundle(self):
+  with patch.object(s,'LITE',True),patch.object(s,'CFG',self.root/'pob-lite.txt'),patch.object(s,'installed_folders',return_value=[]):
+   self.assertIsNone(s.bundled())
+   (self.root/'pob.txt').write_text('@bundle',encoding='utf8')
+   self.assertFalse(s.detect())
+   (self.root/'pob.txt').write_text(str(self.folder),encoding='utf8')
+   self.assertTrue(s.detect())
+   self.assertEqual(Path(os.environ['POE2_POB']),self.folder)
+   self.assertTrue(s.connection()['lite'])
+   self.assertFalse(s.CFG.exists())
+
+ def test_confirmation_is_bound_to_selected_panel(self):
+  with patch.object(s,'installed_folders',return_value=[self.folder]):
+   self.assertTrue(s.detect())
+   with patch.object(s.panel,'change') as change:
+    for folder,code in [(str(self.root),''),(str(self.folder),'outdated')]:
+     with self.assertRaisesRegex(ValueError,'panelChanged'):
+      s.request(dict(action='panel',operation='enable',confirm='TradeQuery.lua',folder=folder,panelCode=code))
+    change.assert_not_called()
 
  def test_picker_separate_from_planner(self):
   with patch.object(s.subprocess,'Popen') as mock:

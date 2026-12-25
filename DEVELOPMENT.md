@@ -21,13 +21,23 @@ if (Test-Path tests\test_location.py) { .\runtime\python.exe -B -X utf8 tests\te
 .\runtime\python.exe -B -X utf8 app\server.py
 ```
 
-The local interface uses port 48957 for Community and 48958 for Connected. Keep the server on loopback. Connected releases must always include the modified portable PoB. Exclude caches, account details, saves, local settings, clipboard data, backups and logs.
+The local interface uses port 48957 for Community and 48958 for Connected. Keep the server on loopback. Full packages include the modified portable PoB. Lite reuses the player’s installed PoB and includes the reversible panel installer. Exclude caches, account details, saves, local settings, clipboard data, backups and logs.
 
 ## Testing
 
 The offline checks use synthetic items. They do not contact the market, use a real clipboard or patch an installed PoB. Test panel installation and recovery only on a disposable copy of the supported version. Never bypass the panel digest check when PoB changes.
 
-## Package Connected on Windows
+## Package Connected Lite on Windows
+
+Lite is the primary download. Use the verified Python ZIP above and Python 3.11 or later. From the repository root run the following command.
+
+~~~powershell
+python -B package_lite.py python-3.14.11-embed-amd64.zip Release
+~~~
+
+The Lite packager shares the Full file list and omits the PoB directory. Run the offline tests in the extracted package. For installation, transfer and restore tests use a disposable copy of stock PoB. The portable-only tests skip when PoB is absent.
+
+## Package Connected Full on Windows
 
 Use a clean checkout and Python 3.11 or later. From the repository root, run the packaging script with the official [Python 3.14.11 embedded x64 ZIP](https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip), the [PoB 2 v0.28.0 portable ZIP](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/download/v0.28.0/PathOfBuildingCommunity-PoE2-Portable.zip) and the output folder.
 

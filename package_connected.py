@@ -38,7 +38,7 @@ def build(runtime, portable, destination):
             raise ValueError(f"Unexpected upstream archive {archive}")
     version = re.search(r"^VERSION='([a-z0-9.-]+)'", (SOURCE / "app/server.py").read_text("utf8"), re.M)[1]
     destination.mkdir(exist_ok=True, parents=True)
-    result = destination / f"Wayfinder-Connected-{version}-win-x64.zip"
+    result = destination / f"Wayfinder-Full-{version}-win-x64.zip"
     expected = {}
     prefix = SOURCE.name + "/"
 

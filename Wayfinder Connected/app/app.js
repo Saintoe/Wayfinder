@@ -24,6 +24,7 @@ const errors={
  pin:['This offer cannot be required with these settings. Check price, slot rules and locks.','当前设置无法指定此报价。请检查价格、部位条件和锁定。'],
  locked:['Slot locked or already owned','部位锁定或已购'],outside:['Outside chosen slots','不在所选部位中'],unknownFee:['Missing gold fee under a gold limit','限制金币时缺少手续费'],
  bundle:['Open PoB manually from the PoB folder in the extracted package. If files are missing, extract the entire ZIP again.','请从解压后的 PoB 文件夹手动运行程序。若缺少文件，请重新完整解压。'],
+ panelChanged:['The selected installation or trade panel changed. Click Recheck before continuing.','安装目录或交易面板已变更，请先点击重新检查。'],
  panel:['This panel is unsupported or has changed. No patch applied.','不支持此版本或面板已更改。未应用补丁。'],
  write:['Cannot write the PoB folder or backup. Close PoB and use a writable installation.','无法写入 PoB 目录或备份。请关闭 PoB 并使用可写的安装目录。'],
  packet:['Use Copy results for Wayfinder in PoB. Paste the complete batch into step 3 with Ctrl+V.','在 PoB 点击 Copy results for Wayfinder，然后在第 3 步按 Ctrl+V 粘贴整批结果。'],
@@ -91,7 +92,8 @@ function theme(){
 }
 function start(){
  if(!ready||editingInstall)return locator();
- if(!panelOK()||!usingBundle)return connection()+libraryPicker()+button('file',T('Browse XML','选择 XML'));
+ if(!usingBundle)return externalSetup();
+ if(!panelOK())return connection()+libraryPicker()+button('file',T('Browse XML','选择 XML'));
  const has=savedBuilds.length>0;
  return '<section class="stack welcome"><div class="row"><span class="eyebrow">WAYFINDER　/　POE 2</span><span class="chip">PoB '+esc(pobVersion)+T(' · Price All ready',' · 已连接 Price All')+'</span></div>'+
  '<h1>'+T('Connect your character','连接角色存档')+'</h1>'+
@@ -262,8 +264,8 @@ function sectionName(x){return x.querySelector('summary')?.textContent.replace(/
 function render(top=false){
  const opened=[...$('app').querySelectorAll('details[open]')].map(sectionName);
  theme();
- document.title=T('Wayfinder · Connected','Wayfinder · 互联版');
- document.querySelector('footer').innerHTML='<div class="row"><span>0.2.0-beta.6 · '+T("This product isn’t affiliated with or endorsed by Grinding Gear Games in any way.","本产品与 Grinding Gear Games 无关联，亦未获其认可。")+'</span>'+button('quit',T('Quit Wayfinder','退出 Wayfinder'))+'</div>';
+ document.title=T('Wayfinder · Connected','Wayfinder · 互联版')+(lite?' Lite':'');
+ document.querySelector('footer').innerHTML='<div class="row"><span>0.2.0-beta.7 · '+T("This product isn’t affiliated with or endorsed by Grinding Gear Games in any way.","本产品与 Grinding Gear Games 无关联，亦未获其认可。")+'</span>'+button('quit',T('Quit Wayfinder','退出 Wayfinder'))+'</div>';
  $('app').innerHTML=editingInstall?locator():!b?start():'<section class="stack"><div class="row"><h2>'+esc(b.hero)+' · '+T('Level ','等级 ')+num(b.level)+'</h2><div class="line">'+
  (Object.keys(b.sets).length>1?select('itemset',T('Equipment set','装备组'),b.itemset,Object.entries(b.sets)):'')+
  button('changeInstall',T('Change installation','更改安装位置'))+(libraryId?button('reloadSave',T('Reload PoB save','重新读取 PoB 存档')):'')+button('close',T('Close build','关闭构筑'))+'</div></div>'+
@@ -278,7 +280,7 @@ function render(top=false){
 function help(){
  $('guide').innerHTML='<div class="stack"><div class="row"><h2>'+T('Quick start','使用说明')+'</h2>'+button('dismiss','×')+'</div>'+
  '<div class="line">'+link('guide.html'+(zh?'#zh':''),T('Full visual guide','完整图文指南'))+'</div>'+
- [T('Open bundled PoB, import your character and press Ctrl+S. Return and connect to your save. Only open trusted files.','打开内置 PoB，导入角色后按 Ctrl+S。返回并连接角色存档。仅使用可信文件。'),
+ [(usingBundle?T('Open bundled PoB, import your character and press Ctrl+S. Return and connect to your save. Only open trusted files.','打开内置 PoB，导入角色后按 Ctrl+S。返回并连接角色存档。仅使用可信文件。'):T('Choose your trusted English PoB 2 folder. Close PoB, enable Price All once, then reopen it. Import your character and press Ctrl+S.','选择可信的英文 PoB 2 安装目录。先关闭 PoB，启用 Price All，再重新打开。导入角色并按 Ctrl+S 保存。')),
  T('Set goals and the currency you can spend. Optionally load a second build as a guide. Choose whether to prefer or require guide bases and uniques.','设定目标和可用通货。也可以载入第二份构筑作参考，可选择优先匹配或强制匹配攻略基底与暗金名称。'),
  T('Gear → Choose slots → Copy searches to PoB. In Items → Trade for these items, select Instant buyout. Fill from Wayfinder → Price All → Copy results for Wayfinder. Back here, click Paste & optimize.','装备 → 选择部位 → 复制搜索到 PoB。PoB 的 Items → Trade for these items 选择 Instant buyout。依次点击 Fill from Wayfinder → Price All → Copy results for Wayfinder。返回这里点击粘贴并优化。'),
  T('Results shows complete plans and individual previews. Choose Build around this to require one offer at its listed price. Check any passive or rune steps before buying.','方案页显示整套方案和单件预览。可按标价指定物品配装。购买前确认天赋和符文调整。'),

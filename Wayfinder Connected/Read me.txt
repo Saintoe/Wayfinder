@@ -1,4 +1,4 @@
-WAYFINDER CONNECTED   /   0.2.0-beta.6
+WAYFINDER CONNECTED   /   0.2.0-beta.7
 Windows x64 • English / 简体中文 • 中文说明见下方
 
 Illustrated guide / 双语图文指南  →  app/guide.html  ·  ? → Full visual guide
@@ -163,7 +163,7 @@ Offline checks from this folder: runtime\python.exe -B -X utf8 tests\check.py -v
 
 Additional checks: runtime\python.exe -B -X utf8 tests\test_bridge.py -v
 
-BETA 6  /  SEARCH AND RECOVERY
+BETA 7  /  SEARCH AND RECOVERY
 1. Goals. Pick damage skills with positive PoB values. Set your league, budget,
    minimums and any locked items. Use the build tips to check mana and skill grants.
 2. Gear. Choose a group or Customize to mix individual slots. Tick Compare only

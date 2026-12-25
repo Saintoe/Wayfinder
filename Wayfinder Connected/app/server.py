@@ -5,11 +5,12 @@ from pathlib import Path
 import planner as p
 import panel,bridge,hashlib,re
 
-VERSION='0.2.0-beta.6'
+VERSION='0.2.0-beta.7'
 PORT=48958
 ROOT=f'http://127.0.0.1:{PORT}'
 HOME=Path(__file__).resolve().parent
-CFG=Path(os.environ['LOCALAPPDATA'])/'WayfinderConnected'/'pob.txt'
+LITE=(HOME/'lite.txt').is_file()
+CFG=Path(os.environ['LOCALAPPDATA'])/'WayfinderConnected'/('pob-lite.txt' if LITE else 'pob.txt')
 TOKEN=secrets.token_urlsafe(32)
 EXE='Path of Building-PoE2.exe'
 state={};job={};gate=threading.Lock()
@@ -41,6 +42,7 @@ def install(path):
  return True
 
 def bundled():
+ if LITE:return None
  try:
   if panel.BUNDLE.is_symlink() or panel.BUNDLE.resolve()!=panel.BUNDLE:return None
   return installation(panel.BUNDLE)
@@ -52,6 +54,28 @@ def selected():
   return bundled() if path=='@bundle' else path
  except (OSError,UnicodeError):return None
 
+def installed_folders():
+ # Read installation paths only. Never run an uninstall command or auto-patch.
+ try:
+  import winreg
+  for hive in (winreg.HKEY_CURRENT_USER,winreg.HKEY_LOCAL_MACHINE):
+   for view in (winreg.KEY_WOW64_64KEY,winreg.KEY_WOW64_32KEY):
+    try:
+     with winreg.OpenKey(hive,r'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',0,winreg.KEY_READ|view) as keys:
+      for index in range(winreg.QueryInfoKey(keys)[0]):
+       try:
+        with winreg.OpenKey(keys,winreg.EnumKey(keys,index)) as key:
+         name=winreg.QueryValueEx(key,'DisplayName')[0]
+         if isinstance(name,str) and 'path of building' in name.lower() and 'poe2' in name.lower().replace(' ',''):
+          yield winreg.QueryValueEx(key,'InstallLocation')[0]
+       except OSError:continue
+    except OSError:continue
+ except ImportError:pass
+ for key in ('ProgramFiles','ProgramFiles(x86)','LOCALAPPDATA','APPDATA'):
+  if key in os.environ:
+   for sub in ('','Programs'):
+    yield Path(os.environ[key])/sub/'Path of Building Community (PoE2)'
+
 def detect():
  explicit=os.environ.get('POE2_POB')
  if explicit and install(explicit):return True
@@ -61,10 +85,17 @@ def detect():
  if pref and install(pref):
   if panel.status() in ('original','installed','existing') or not bundled():return True
  if install(bundled()):return True
- for key in ('ProgramFiles','ProgramFiles(x86)','LOCALAPPDATA','APPDATA'):
-  if key in os.environ:
-   for sub in ('','Programs'):
-    if install(Path(os.environ[key])/sub/'Path of Building Community (PoE2)'):return True
+ if LITE:
+  # Honor an explicit path from an earlier release. @bundle is relative to that old ZIP.
+  try:previous=CFG.with_name('pob.txt').read_text('utf-8-sig').strip()
+  except (OSError,UnicodeError):previous=''
+  if previous and previous!='@bundle' and install(previous):return True
+ fallback=None
+ for folder in installed_folders():
+  if install(folder):
+   if panel.status() in ('original','installed','existing'):return True
+   fallback=fallback or folder
+ if fallback and install(fallback):return True
  os.environ.pop('POE2_POB',None)
  return False
 
@@ -80,7 +111,7 @@ def connection():
     match=re.search(rb'<Version\b[^>]*\bnumber=["\x27]([0-9.]+)',f.read(4096))
    if match:version=match[1].decode('ascii')
   except OSError:pass
- return dict(ready=ready,folder=folder,panel=status,panelCode=code,pobVersion=version,
+ return dict(lite=LITE,ready=ready,folder=folder,panel=status,panelCode=code,pobVersion=version,
              version=VERSION,hasBundle=bool(bundle),usingBundle=bool(bundle and ready and Path(folder)==bundle))
 
 def launch_bundled():
@@ -143,6 +174,7 @@ def request(d):
   if action=='read':return bridge.read(d['library'])
   if action=='panel':
    if not detect() or d.get('confirm')!='TradeQuery.lua':raise ValueError('panel')
+   if d.get('folder')!=os.environ['POE2_POB'] or d.get('panelCode')!=panel.inspect_panel()[1]:raise ValueError('panelChanged')
    try:return panel.change(d['operation'])
    except OSError:raise ValueError('write')
   if action=='clear':
@@ -212,7 +244,7 @@ class Handler(BaseHTTPRequestHandler):
   self.end_headers();self.wfile.write(body)
  def do_GET(self):
   if self.headers.get('Host')!=ROOT[7:]:return self.reply({},status=403)
-  if self.path=='/alive':return self.reply({'app':'wayfinder-connected','version':VERSION})
+  if self.path=='/alive':return self.reply({'app':'wayfinder-connected','version':VERSION,'lite':LITE})
   if self.path not in ('/','/graph.js','/graph.css','/connected.js','/guidance.js','/guide.html','/app.js','/style.css'):return self.reply({},status=404)
   f=HOME/(self.path[1:] or 'index.html')
   self.reply(f.read_text(encoding='utf8').replace('__TOKEN__',TOKEN),{'.html':'text/html','.js':'text/javascript','.css':'text/css'}[f.suffix])
@@ -241,7 +273,7 @@ def main():
   with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(ROOT+'/alive',timeout=2) as f:
    current=json.load(f)
    if current.get('app')!='wayfinder-connected':raise
-   if current.get('version')!=VERSION and '--quiet' not in sys.argv:
+   if (current.get('version')!=VERSION or bool(current.get('lite'))!=LITE) and '--quiet' not in sys.argv:
     import ctypes
     ctypes.windll.user32.MessageBoxW(None,
      'A different Wayfinder Connected version is running. Click Quit Wayfinder at the bottom of the old page, then start the new version again.\n\n旧版仍在运行。请在旧页面底部点击“退出 Wayfinder”，然后重新运行新版。',
