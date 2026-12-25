@@ -174,7 +174,7 @@ def load(source,itemset=None):
    s=z['skill']
    vals={m:z.get(m,0) for m in ('TotalDPS','CombinedDPS','AverageDamage','TotalDotDPS','MinionDPS')}
    if any(x>0 and math.isfinite(x) for x in vals.values()) and not s.get('block'):
-    choices[k]=dict(name=names[0],part=s['name'],tags=s.get('tags',[]),level=s.get('level'),ws=z['ws'],**vals)
+    choices[k]=dict(name=names[0],part=s['name'],tags=s.get('tags',[]),weapons=s.get('weapons') or [],level=s.get('level'),ws=z['ws'],**vals)
  for key,entry in choices.items():entry['role']=profiles.detect({'skills':choices},key)
  main=str(build.get('mainSocketGroup'))
  primary=next((k for k in choices if k.split('.')[0]==main),next(iter(choices),next(iter(audits))))
@@ -252,7 +252,7 @@ def searches(build,d):
   for coin in funded:
    share=2 if slot in ('Weapon 1','Body Armour') else 1
    total=len(slots)+sum(s in slots for s in ('Weapon 1','Body Armour'))
-   price=max(1,available[coin]*share//total)
+   price=min(100000000,available[coin]) if d.get('bridgeCap') in ('smart','full') else max(1,available[coin]*share//total)
    try:
     url=search(build,dict(slot=slot,price=price,league=d['league'],coin=coin,base=base,unique=unique,broad=d.get('broad'),filters=rules.get('filters',{})))
    except ValueError as e:
@@ -337,6 +337,7 @@ def audit(doc,b):
 GOALS={'weighted':(82,12),'balanced':(45,40),'damage':(82,12),'defence':(12,80),'Life':(15,28),'EnergyShield':(15,28),
        'Armour':(15,28),'Evasion':(15,28),'PhysicalMaximumHitTaken':(15,28),'Mana':(15,28),'BlockChance':(15,28)}
 def gain(a,old,goal,mode,damage):
+ if goal=='damage':return 100*damage
  w,h=GOALS[goal]
  def diff(k,minimum=100):
   return (a.get(k,0)-old.get(k,0))/max(minimum,old.get(k,0))
@@ -354,10 +355,10 @@ def solve(b,d,progress):
  if (d['strict'] or d['goal'] in ('damage','weighted')) and not selected:raise ValueError('skills')
  goal=d['goal'];mode=mana.mode(d)
  if goal not in GOALS:raise ValueError('goal')
- if len(d['rows'])>440:raise ValueError('size')
+ if len(d['rows'])>1800:raise ValueError('size')
  fixed={};pools={};skip=Counter();seen=set();candidates={}
  pin=d.get('pin')
- if pin is not None:pin=number(pin,439)
+ if pin is not None:pin=number(pin,1799)
  for i,r in enumerate(d['rows']):
   if r['status']=='sold':continue
   if r.get('league') and r['league']!=d.get('league'):
@@ -404,13 +405,14 @@ def solve(b,d,progress):
   resource=calc(test,mana_key)
   return dict(a,sustain=resource['sustain'],manaSource=mana_key)
  def preference(c):
-  if d.get('guideMode')!='prefer':return 0
+  if goal=='damage' or d.get('guideMode')!='prefer':return 0
   return sum(profiles.guide_matches(x,d.get('guideTargets',{}).get(slot)) for slot,x in c.items())
  base=measured(doc)
  before={k:calc(doc,k).get(metric,0) for k in selected}
  if not all(v>0 and math.isfinite(v) for v in before.values()):raise ValueError('skills')
  refdoc=put(doc,fixed)
  ref=measured(refdoc)
+ fixed_damage=profiles.delta(before,{k:calc(refdoc,k).get(metric,0) for k in before},weights) if fixed else 0
  if ref['ws']!=1 and any(k.startswith('Weapon') for k in (*pools,*fixed)):raise ValueError('weapon')
  floors={k+'ResistTotal':int(d['elements']) for k in ELEM}
  floors['ChaosResist']=int(d['chaos'])
@@ -459,12 +461,12 @@ def solve(b,d,progress):
    candidates[x['id']]=dict(ehp=a.get('TotalEHP',0),after=values,gaps=gaps,risky=risky,
         mana=a['sustain'],change=100*profiles.delta(before,values,weights) if selected else None)
    if slot==pinned and x['id']!=pin:continue
-   g=gain(a,ref,goal,mode,profiles.delta(before,values,weights))
+   g=gain(a,ref,goal,mode,profiles.delta(before,values,weights)-fixed_damage)
    g+=preference({slot:x})
    if slot in UTILITY:
     value=utility_score(slot,x,a)
     if value is None:skip['utility']+=1;continue
-    g+=value
+    if goal!='damage':g+=value
    features.append((x,g,tuple(a.get(k,0)-ref.get(k,0) for k in keys)))
   states=[] if slot==pinned else list(beam)
   for partial,score,values,spent in beam:
@@ -479,8 +481,18 @@ def solve(b,d,progress):
    sampled=True
    gaps={id(x):missing(x[2]) for x in states}
    keep={id(states[0]):states[0]}
-   for fn in (lambda x:x[1]-80*gaps[id(x)],lambda x:x[1]-15*x[3]-20*gaps[id(x)],lambda x:(-gaps[id(x)],x[1]),lambda x:x[1]-10*len(x[0])):
-    for x in sorted(states,key=fn,reverse=True)[:width//4]:keep[id(x)]=x
+   for fn in (lambda x:x[1],lambda x:x[1]-80*gaps[id(x)],lambda x:x[1]-15*x[3]-20*gaps[id(x)],lambda x:(-gaps[id(x)],x[1]),lambda x:x[1]-10*len(x[0])):
+    for x in sorted(states,key=fn,reverse=True)[:width//5]:keep[id(x)]=x
+   # Keep competitive partial sets at different spend levels. Otherwise
+   # expensive early slots can consume every path to a stronger later item.
+   buckets={}
+   for x in states:
+    fraction=min(10,int(x[3]*10))
+    currencies=tuple(sorted({item['coin'] for item in x[0].values()}))
+    buckets.setdefault((fraction,currencies),[]).append(x)
+   quota=max(1,width//(3*len(buckets)))
+   for group in buckets.values():
+    for x in sorted(group,key=lambda x:x[1]-70*gaps[id(x)],reverse=True)[:quota]:keep[id(x)]=x
    for j in range(3):
     for x in sorted(states,key=lambda x:(min(x[2][j],goals[j]+20),x[1]),reverse=True)[:width//24]:keep[id(x)]=x
    beam=list(keep.values())
@@ -492,6 +504,8 @@ def solve(b,d,progress):
   for x in states:
    if len(trials)>=target:break
    if x[0]:trials[tuple(t['id'] for t in x[0].values())]=x[0]
+ # Preserve high-gain and value paths without treating price as a final score.
+ take(sorted(beam,key=lambda x:x[1],reverse=True),limit//6)
  take(ranked,max(1,limit//2))
  take(sorted(beam,key=lambda x:(missing(x[2]),-x[1]),reverse=False),limit*3//5)
  take(sorted(beam,key=lambda x:rank(x)-12*x[3]-5*len(x[0]),reverse=True),limit*2//3)
@@ -558,11 +572,14 @@ def solve(b,d,progress):
    if k in UTILITY:
     value=utility_score(k,x,a)
     if value is None:return 'utility'
-    score+=value
-   elif any(str(d['rules'].get(k,{}).get(t,'')).strip() for t in ('base','mod','unique')):score+=.5
+    if goal!='damage':score+=value
+   elif goal!='damage' and any(str(d['rules'].get(k,{}).get(t,'')).strip() for t in ('base','mod','unique')):score+=.5
   if score<=0 and len(c)>len(fixed):return 'gain'
   cost=bill(c,wallet,sum(v['price'] for v in steps))
   valid.append((score+preference(c),c,a,prior,req,changes,cost,after,shortfalls,steps))
+ if len(pools)==1:
+  # Always check every single-slot candidate, including those beyond the set shortlist.
+  take(singles,len(singles))
  if not pools and fixed:trials[()]=dict()
  if pinned and not trials:skip['pin']+=1
  for i,partial in enumerate(trials.values(),1):
@@ -586,7 +603,7 @@ def solve(b,d,progress):
   except ValueError:reason='item'
   if reason:skip[reason]+=1
  delivered=set()
- valid.sort(key=lambda v:(bool(v[8]),-v[0],len(v[5]),v[6].get('exchange',0)+v[6].get('divine',0),sum(v[6].values())))
+ valid.sort(key=lambda v:(goal!='damage' and bool(v[8]),-v[0],len(v[5]),v[6].get('exchange',0)+v[6].get('divine',0),sum(v[6].values())))
  for i,(score,c,a,prior,req,changes,cost,after,shortfalls,steps) in enumerate(valid,1):
   signature=tuple(sorted(x['id'] for x in c.values()))
   if signature in delivered:continue
@@ -602,7 +619,7 @@ def solve(b,d,progress):
   advice=dict(changes=changes,before=prior,required=req) if changes else None
   result.append(dict(shortfalls=shortfalls,runes=steps,weightedGain=100*profiles.delta(before,after,weights),ids=[x['id'] for x in c.values()],stats=dict(report(a),passives=advice,equipOrder=order),cost=cost,after=after,before=before,links=links))
   if len(result)==3:break
- return dict(results=result,excluded=skip,candidates=candidates,variations=tried,pin=pin,before=before,count=len(trials),sampled=sampled or len(beam)-1>limit,baseline=report(base))
+ return dict(results=result,excluded=skip,candidates=candidates,variations=tried,pin=pin,before=before,count=len(trials),sampled=len(pools)>1 and (sampled or len(beam)-1>limit),baseline=report(base))
 
 def export(b,d,index):
  r=b['last']['results'][index]

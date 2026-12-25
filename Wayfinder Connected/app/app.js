@@ -12,7 +12,7 @@ const names={
  'Flask 1':['Life flask','生命药剂'],'Flask 2':['Mana flask','魔力药剂'],
  EvadeChance:['Evade %','闪避率 %'],DeflectChance:['Deflect %','偏斜率 %'],Life:['Life','生命'],EnergyShield:['Energy shield','能量护盾'],Armour:['Armour','护甲'],Evasion:['Evasion','闪避值'],BlockChance:['Block %','格挡率 %'],TotalEHP:['Effective HP','有效生命池'],Mana:['Mana','魔力'],PhysicalMaximumHitTaken:['Max physical hit','可承受物理大伤'],SpiritUnreserved:['Free Spirit','剩余精魂'],HitChance:['Hit chance %','命中率 %'],ChaosResist:['Chaos resistance','混沌抗性'],FireResistTotal:['Fire','火焰'],ColdResistTotal:['Cold','冰霜'],LightningResistTotal:['Lightning','闪电'],
  exalted:['Exalted','崇高石'],divine:['Divine','神圣石'],chaos:['Chaos','混沌石'],vaal:['Vaal','瓦尔宝珠'],regal:['Regal','富豪石'],alch:['Alchemy','点金石'],annul:['Annulment','剥离石'],aug:['Augmentation','增幅石'],transmute:['Transmutation','蜕变石'],mirror:['Mirror','卡兰德的魔镜'],gold:['Gold','金币'],
- weighted:['Weighted damage','加权伤害'],balanced:['Balanced','均衡'],damage:['Damage','伤害'],defence:['Survival','生存'],Str:['Strength','力量'],Dex:['Dexterity','敏捷'],Int:['Intelligence','智慧'],
+ weighted:['Weighted damage','加权伤害'],balanced:['Balanced','均衡'],damage:['DPS only','仅输出'],defence:['Survival','生存'],Str:['Strength','力量'],Dex:['Dexterity','敏捷'],Int:['Intelligence','智慧'],
  life:['Life','生命'],res:['Total elemental res.','总元素抗性'],speed:['Move speed %','移动速度 %'],str:['Strength','力量'],dex:['Dexterity','敏捷'],int:['Intelligence','智慧'],ev:['Evasion','闪避'],ar:['Armour','护甲'],es:['Energy shield','能量护盾'],spirit:['Spirit','精魂'],dps:['Weapon DPS','武器 DPS'],fire:['Fire res.','火焰抗性'],cold:['Cold res.','冰霜抗性'],lightning:['Lightning res.','闪电抗性']
 };
 function label(k){
@@ -66,7 +66,7 @@ function reset(){
  const current=read('plan.'+id);
  saved=!!current;
  s=current||{goal:'balanced',league:'Standard',budget:{exalted:0,divine:0,chaos:0},minimums:{},metric:'TotalDPS',
-  strict:false,ehp:false,primary:b.primary,damage:b.skills[b.primary]?[b.primary]:[],manaMode:'off',elements:75,chaos:0,limit:192,
+  strict:false,ehp:false,primary:b.primary,damage:b.skills[b.primary]?[b.primary]:[],manaMode:'off',elements:75,chaos:0,limit:512,
   treeSwaps:12,treePoints:0,locked:[],rows:[],rules:{},coin:'exalted',price:1,gold:'',ssf:false};
 }
 let s={};
@@ -138,16 +138,16 @@ function buildSettings(){
  const key=s.damage.includes(s.primary)?s.primary:s.damage[0]||s.primary;
  const role=s.profile==='auto'?b.skills[key]?.role||'generic':s.profile;
  const impact=skillNamed('Thunderous Impact');
- return '<div class="tile stack">'+grid(select('profile',T('Trade priorities','交易词缀优先级'),s.profile,Object.entries(names).map(([k,n])=>[k,k==='auto'?n+' · '+([...new Set(s.damage.map(key=>names[b.skills[key]?.role]).filter(Boolean))].join(' + ')||names[role]):n]))+
+ return '<div class="tile stack">'+grid(select('profile',T('Fallback trade priorities','备用交易词缀优先级'),s.profile,Object.entries(names).map(([k,n])=>[k,k==='auto'?n+' · '+([...new Set(s.damage.map(key=>names[b.skills[key]?.role]).filter(Boolean))].join(' + ')||names[role]):n]))+
  select('manaSkill',T('Skill that spends mana','消耗魔力的技能'),s.manaSkill,[['',T('Same as primary','与主技能相同')],...Object.keys(b.skills).map(k=>[k,skill(k)])]))+
  (impact?'<p>'+T('Thunderstep grants the damage skill. Use Leap Slam for mana when equipped. Look for melee levels and speed on a one-handed mace. The guide aims for 1.6 attacks/s on the rare mace.','雷鸣步伐提供输出技能，跃击消耗魔力。单手锤优先近战技能等级和攻速，攻略黄锤目标为每秒 1.6 次攻击。')+'</p><div class="line">'+button('impact',T('Apply Thunderstep setup','应用雷霆大跳设置'))+'<small>'+T('Selects Impact damage and protects equipped core items. Review locks below.','按雷霆冲击计算输出，锁定已穿戴的核心装备，可在下方解锁。')+'</small></div>':'')+
- check('broad',T('Search other bases in the same weapon family','允许同类武器的不同基底'),s.broad)+
+ check('broad',T('Include other bases and compatible weapon types','允许其他基底及兼容的武器类型'),s.broad)+
  (s.guideTargets?select('guideMode',T('Guide equipment','攻略装备'),s.guideMode,[['prefer',T('Prefer matches','优先匹配')],['exact',T('Require matches on replacements','替换时必须匹配')],['off',T('Ignore guide gear','忽略攻略装备')]]):'')+
   '</div>'
 }
 function adjustments(){
  return check('flex',T('Also show partial upgrades below elemental targets','同时显示元素抗性尚未达标的过渡方案'),s.flex)+
- '<small>'+T('Full matches first. A shortfall cannot grow. Budget, equipment, chaos, mana and checked minimums still apply.','优先完整达标，抗性缺口不得扩大。仍会检查预算、装备要求、混沌抗性、魔力与其他下限。')+'</small>'+
+ '<small>'+T('A shortfall cannot grow. DPS only ranks every eligible plan by damage. Budget, equipment, chaos, mana and checked minimums still apply.','抗性缺口不得扩大。仅 DPS 按伤害排列合规方案。仍会检查预算、装备要求、混沌抗性、魔力与其他下限。')+'</small>'+
  fold(T('Repair resistance with empty sockets','用空插槽补足抗性'),'<p>'+T('Price each ordinary rune in Exalted. Blank skips it. Enter 0 only if you own enough. Empty unlocked armour sockets only. Paid runes need an empty gold limit.','填写普通符文单价（崇高石），留空跳过，已有足够库存填 0。仅使用未锁定防具的空槽。需购入时请留空金币上限。')+'</p>'+grid(['Fire','Cold','Lightning'].map((k,i)=>field('runes:'+k,['Desert','Glacial','Storm'][i]+' · '+label(k+'ResistTotal'),s.runes[k])).join('')))
 }
 function findings(r){
@@ -190,7 +190,7 @@ function setup(){
  fold(T('Lock equipment','锁定装备')+' · '+s.locked.length,'<div class="line tags">'+b.slots.map(k=>check('locked:'+k,label(k)+' · '+(b.equipment[k]?.name||'—'),s.locked.includes(k))).join('')+'</div>')+
  '<div class="row"><h3>'+T('Minimums','最低要求')+'</h3><small id="buildGaps">'+esc(gapText())+'</small></div>'+
  grid(field('elements',T('Min. each element %','每项元素抗性下限 %'),s.elements)+field('chaos',T('Min. chaos res. %','混沌抗性下限 %'),s.chaos)+select('limit',T('Sets to test','测试组合数'),String(s.limit),['64','192','512']))+
- check('strict',T('Require each checked skill to improve (automatic for Damage)','每项勾选技能都必须提升（伤害模式强制开启）'),s.strict||s.goal==='damage')+
+ check('strict',T('Require each checked skill to improve (automatic for DPS only)','每项勾选技能都必须提升（伤害模式强制开启）'),s.strict||s.goal==='damage')+
  check('ehp',T('Require higher effective HP','必须提高有效生命池'),s.ehp)+
  advanced+fold(T('Passive changes, runes & extra limits','天赋调整、符文与额外限制'),
  tuning()+adjustments()+fold(T('Minimum stats & passive changes','最低属性与天赋调整'),grid(minimums.map(k=>field('minimums:'+k,label(k),s.minimums[k])).join(''))+grid(field('treeSwaps',T('Max +5 node changes','最多更改的 +5 属性节点'),s.treeSwaps)+field('treePoints',T('Available regular points','可用普通天赋点'),s.treePoints))+'<p>'+T('Zero keeps your tree fixed. Only shared nodes and directly adjacent additions are supported. Refund fees are separate.','两项均为零则不改动天赋。仅支持共用节点及直接相邻的新节点。洗点费用另计。')+'</p>'))+
@@ -216,7 +216,7 @@ function quickSearch(){
  if(s.ssf)return '';
  return '<section class="stack"><div class="row"><h2>'+T('Search by budget','按预算搜索')+' · '+esc(s.league)+'</h2>'+button('all',T('Create links for selected slots','为所选部位生成链接'),'primary')+'</div>'+
  '<p>'+T('Open a link, copy offers from trade, then select the same slot below to paste. You can also use your own search.','打开链接，从交易网站复制报价，然后在下方选择相同部位进行粘贴。也可自行搜索。')+'</p>'+
- (!searchList?'':'<small>'+T('Starting price caps give the main hand and body armour twice the weight of other slots. Each currency is an alternative. Only Compare enforces the total budget.','初始价格上限中主手与胸甲各占双倍权重。每种通货都是备选，比较时才会核对总预算。')+'</small><div class="grid quick">'+searchList.map(x=>
+ (!searchList?'':'<small>'+T('Flexible caps let one slot use the entire wallet. Each currency is an alternative. Compare enforces the total budget.','灵活上限允许单件使用全部预算。每种通货都是备选，比较时才会核对总预算。')+'</small><div class="grid quick">'+searchList.map(x=>
  '<div class="tile stack"><div><b>'+esc(label(x.slot))+'</b><br><small>'+esc(x.target)+'</small></div><div class="line">'+(x.links.length?x.links.map(y=>link(y.url,money({[y.coin]:y.price}))).join(''):'<small>'+T('Choose a base first','请先指定基底')+'</small>')+'</div>'+button('choose',T('Select slot','选择部位'),'',x.slot)+'</div>').join('')+'</div>')+'</section>'
 }
 function market(){
@@ -265,7 +265,7 @@ function render(top=false){
  const opened=[...$('app').querySelectorAll('details[open]')].map(sectionName);
  theme();
  document.title=T('Wayfinder · Connected','Wayfinder · 互联版')+(lite?' Lite':'');
- document.querySelector('footer').innerHTML='<div class="row"><span>0.2.0-beta.7 · '+T("This product isn’t affiliated with or endorsed by Grinding Gear Games in any way.","本产品与 Grinding Gear Games 无关联，亦未获其认可。")+'</span>'+button('quit',T('Quit Wayfinder','退出 Wayfinder'))+'</div>';
+ document.querySelector('footer').innerHTML='<div class="row"><span>0.2.0-beta.8 · '+T("This product isn’t affiliated with or endorsed by Grinding Gear Games in any way.","本产品与 Grinding Gear Games 无关联，亦未获其认可。")+'</span>'+button('quit',T('Quit Wayfinder','退出 Wayfinder'))+'</div>';
  $('app').innerHTML=editingInstall?locator():!b?start():'<section class="stack"><div class="row"><h2>'+esc(b.hero)+' · '+T('Level ','等级 ')+num(b.level)+'</h2><div class="line">'+
  (Object.keys(b.sets).length>1?select('itemset',T('Equipment set','装备组'),b.itemset,Object.entries(b.sets)):'')+
  button('changeInstall',T('Change installation','更改安装位置'))+(libraryId?button('reloadSave',T('Reload PoB save','重新读取 PoB 存档')):'')+button('close',T('Close build','关闭构筑'))+'</div></div>'+
@@ -383,7 +383,7 @@ function act(action,value){
    if([...s.rows,...added].some(y=>y.league===s.league&&y.slot===x.slot&&x.raw===y.raw&&x.price===y.price&&x.coin===y.coin&&x.gold===y.gold))continue;
    added.push({...x,status:'active',league:s.league})
   }
-  if(s.rows.length+added.length>440)throw Error('size');
+  if(s.rows.length+added.length>1800)throw Error('size');
   if(added.length){s.rows.push(...added);plan=null;if(!Object.keys(res.skips).length)input='';save();render()}
   notify([T('Added ','已添加 ')+added.length,reasons(res.skips),res.rows.length>added.length&&!s.ssf?T('Duplicates skipped','重复报价已跳过'):''].filter(Boolean).join(' · '))
  });
@@ -427,7 +427,7 @@ function update(el){
   if(transfer){invalidateTransfer();const box=$('packet');if(box)box.value='';if(page===2)notify(T('Filters changed. Copy new searches.','条件已更改，请重新复制搜索。'))}
  }
  if(part==='league')v=v.trim();
- if(part==='strict'&&s.goal==='damage'){el.checked=true;notify(T('Damage priority requires higher DPS for each checked skill.','伤害优先要求每项勾选技能的 DPS 都提高。'));return}
+ if(part==='strict'&&s.goal==='damage'){el.checked=true;notify(T('DPS only requires higher damage for each checked skill.','伤害优先要求每项勾选技能的 DPS 都提高。'));return}
  if(part==='scope'&&v==='custom'&&!s.picked.length)s.picked=unlocked().filter(inScope);
  if(part==='slot'){slot=v;query='';render();return}
  if(part==='itemset'){

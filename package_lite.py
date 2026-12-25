@@ -14,7 +14,7 @@ EN="""1. Close PoB and quit older Wayfinder sessions. Extract the entire Lite ZI
 3. If offered, click Enable Price All and confirm the folder. This backs up
    Classes/TradeQuery.lua under %LOCALAPPDATA%\\WayfinderConnected\\Backups
    and adds the three trading buttons. Recognized 0.27.0 and 0.28.0 panels
-   are supported. Existing buttons are reused. Unknown panels stay unchanged.
+   are supported. Update Price All upgrades the old panel. Unknown panels stay unchanged.
 4. Start the same PoB, import or open your character, then press Ctrl+S.
    Select Connect to saved build. For custom folders use Browse XML.
 5. After a PoB update, click Recheck. To undo, close PoB and close the build
@@ -27,7 +27,7 @@ ZH="""1. 退出旧版 Wayfinder 并关闭 PoB。将精简版完整解压至新�
    可直接选择旧版完整包里的 PoB 文件夹，请保留该文件夹以供后续使用。
 3. 如有提示，点击“启用 Price All”并确认路径。仅修改 Classes/TradeQuery.lua，
    原文件备份在 %LOCALAPPDATA%\\WayfinderConnected\\Backups。支持通过校验的
-   0.27.0 和 0.28.0 面板。已有按钮可直接使用，未知面板不会被改写。
+   0.27.0 和 0.28.0 面板。旧版请选择“更新 Price All”，未知面板不会被改写。
 4. 重新打开同一份 PoB，导入或打开角色，按 Ctrl+S 保存，返回点击“连接角色存档”。
    自定义存档路径可点击“选择 XML”。
 5. 更新后请点“重新检查”。还原时先关闭 PoB 和 Wayfinder 中的构筑，再选择

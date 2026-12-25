@@ -1,8 +1,9 @@
 """Local build picker and two clipboard messages. No marketplace client."""
 from pathlib import Path
 from collections import Counter
-import os,json,secrets,hashlib,base64,gzip,math
-import planner as p, profiles
+import copy,os,json,secrets,hashlib,base64,gzip,math
+import planner as p, profiles, calibration
+p.STATS.update(calibration.IDS)
 
 def library():
  root=Path(os.environ.get('POE2_BUILDS',Path.home()/'Documents'/'Path of Building (PoE2)'/'Builds')).resolve()
@@ -46,6 +47,24 @@ def unpack_url(url):
  token=url.rsplit('/',1)[1]
  return json.loads(gzip.decompress(base64.urlsafe_b64decode(token+'===')))
 
+def alternate_families(info,d):
+ # Search other supported main hand types, subject to PoB's slot and skill audit.
+ current=info.get('equipment',{}).get('Weapon 1',{}).get('kind')
+ if not d.get('broad') or current not in profiles.FAMILIES:return []
+ skills=info.get('skills',{})
+ keys=list(d.get('damage') or [d.get('primary')])
+ if d.get('manaSkill'):keys.append(d['manaSkill'])
+ constraints=[set(skills[k]['weapons']) for k in keys if k in skills and skills[k].get('ws',1)==1 and skills[k].get('weapons')]
+ if constraints:allowed=set.intersection(*constraints)
+ elif current in ('Wand','Staff','Sceptre'):allowed={'Wand','Staff','Sceptre'}
+ else:return []
+ possible=[k for k in profiles.FAMILIES if k!=current and k in allowed and profiles.FAMILIES[k].startswith('weapon.')]
+ return sorted(possible,key=lambda k:(k.startswith('Two Hand')!=current.startswith('Two Hand'),k))[:2]
+
+def market_url(league,q):
+ token=p.trade_link(league,q).rsplit('/',1)[1]
+ return 'https://www.pathofexile.com/trade2/search/poe2/'+league+'/'+token+'='*(-len(token)%4)
+
 def make_plan(b,d):
  ensure_current(b,d)
  league=d['league'].strip()
@@ -61,7 +80,13 @@ def make_plan(b,d):
  priority=sorted([x['slot'] for x in slots if x['slot'] in p.CATS],key=lambda s:0 if s=='Weapon 1' else 1 if d['rules'].get(s,{}).get('unique') else 2 if s=='Body Armour' else 3)
  normal=[k for k in coins if k!='divine'] or coins
  sockets=p.calc(b['doc'],b['info']['primary'])['treeSlots']
- urls={};picked={};i=0
+ measured=calibration.measure(b,d)
+ def balance(k):
+  value=p.number(d['budget'].get(k,0))
+  if k=='exalted':value+=p.number(d['budget'].get('divine',0))*p.number(d['budget'].get('rate',0))
+  return min(value,100000000)
+ parts=len(slots)+sum(x['slot'] in ('Weapon 1','Body Armour') for x in slots)
+ urls={};picked={};accepted={};extra={};i=0
  for item in slots:
   slot=item['slot'];row=sockets.get(slot,slot)
   if slot.startswith('Jewel ') and row==slot:missing.append(slot);continue
@@ -70,41 +95,104 @@ def make_plan(b,d):
   else:coin=normal[i%len(normal)];i+=1
   if mode=='auto' and d.get('mixGaps',True):
    coin=profiles.currency(slot,coins,coin,d)
-  link=next(v for v in item['links'] if v['coin']==coin)
-  q=unpack_url(link['url'])
-  price=q['filters']['trade_filters']['filters']['price']
-  if d.get('bridgeCap') in ('smart','full') or len(slots)==1:
-   full=p.number(d['budget'].get(coin,0))
-   if coin=='exalted':full+=p.number(d['budget'].get('divine',0))*p.number(d['budget'].get('rate',0))
-   if d.get('bridgeCap')=='smart' and len(slots)>1:
-    full=max(price['max'],math.ceil(full/(2 if slot.startswith('Weapon') or slot=='Body Armour' else 4)))
-   price['max']=min(full,100000000)
+  links={v['coin']:v for v in item['links']}
+  q=unpack_url(links[coin]['url'])
+  tf=q['filters']['trade_filters']['filters']
+  price=tf['price']
+  capmode=d.get('bridgeCap','smart')
+  if capmode!='split' or len(slots)==1:price['max']=balance(coin)
   if d['budget'].get('gold') not in ('',None):
-   q['filters']['trade_filters']['filters']['fee']={'max':p.number(d['budget']['gold'])}
+   tf['fee']={'max':p.number(d['budget']['gold'])}
+  weights={}
   if d.get('bridgeMode','rank')=='rank' and not q.get('name') and (slot in p.CATS or slot.startswith('Jewel ')):
-   weights=profiles.trade_weights(b['info'],d,slot)
+   priorities=calibration.for_slot(b['info'],d,slot,measured)
+   weights=dict(list(priorities.items())[:24])
    if weights:q['stats'].insert(0,dict(type='weight',filters=[dict(id=p.STATS[k],value=dict(weight=v)) for k,v in weights.items()]))
-  token=p.trade_link(league,q).rsplit('/',1)[1]
-  urls[row]='https://www.pathofexile.com/trade2/search/poe2/'+league+'/'+token+'='*(-len(token)%4)
-  picked[row]=dict(slot=slot,coin=coin,cap=price['max'],target=item['target'])
+  urls[row]=market_url(league,q)
+  picked[row]=dict(slot=slot,coin=coin,cap=price['max'],target=item['target'],weights=weights)
+  labels={**calibration.GLOBAL,**calibration.LOCAL,**calibration.DEFENCE}
+  picked[row]['priorities']=[f"{calibration.label(k)} × {v:g}" for k,v in weights.items() if k in labels][:6]
+  accepted[row]={coin:price['max']}
+  def enqueue(other,n):
+   url=market_url(league,other)
+   if url==urls[row] or any(r['url']==url for r in extra.get(row,())):return
+   if len(extra.get(row,[]))<5:
+    extra.setdefault(row,[]).append(dict(url=url,pages=n))
+  if capmode=='smart' and len(slots)>1 and price['max']>1 and weights:
+   cheap=copy.deepcopy(q)
+   part=2 if slot in ('Weapon 1','Body Armour') else 1
+   cheap['filters']['trade_filters']['filters']['price']['max']=max(1,price['max']*part//parts)
+   enqueue(cheap,2)
+  if mode=='auto' and len(coins)>1 and capmode!='split':
+   others=[k for k in coins if k!=coin]
+   alt=profiles.currency(slot,others,'exalted' if 'exalted' in others else others[0],d)
+   other=copy.deepcopy(q)
+   other['filters']['trade_filters']['filters']['price']=dict(option=alt,max=balance(alt))
+   enqueue(other,3)
+  if slot=='Weapon 1' and not q.get('type') and not q.get('name'):
+   for kind in alternate_families(b['info'],d):
+    alt=copy.deepcopy(q)
+    alt['filters']['type_filters']['filters']['category']['option']=profiles.FAMILIES[kind]
+    enqueue(alt,4)
+  if weights and (len(slots)<=3 or slot=='Weapon 1' or len(priorities)>24):
+   # Let lower-ranked affixes compete without the strongest group. Include
+   # the tail first so truncating a weighted group never hides those stats.
+   other=copy.deepcopy(q)
+   tail=list(priorities.items())[24:]
+   cutoff=max(weights.values())*.9
+   tail.extend((k,v) for k,v in weights.items() if v<cutoff)
+   if tail:
+    other['stats'][0]['filters']=[dict(id=p.STATS[k],value=dict(weight=v)) for k,v in tail[:24]]
+   else:other['stats'].pop(0)
+   enqueue(other,5 if len(slots)<=3 else 2)
+  if capmode=='smart' and weights and len(slots)>1:
+   # A 1 Divine primary still needs inexpensive Exalted alternatives.
+   if mode=='auto' and coin!='exalted' and 'exalted' in coins and balance('exalted')>1:
+    cheap=copy.deepcopy(q)
+    cheap['filters']['trade_filters']['filters']['price']=dict(option='exalted',max=max(1,balance('exalted')//len(slots)))
+    enqueue(cheap,2)
+   elif price['max']>=4 and len(slots)<=5:
+    mid=copy.deepcopy(q)
+    mid['filters']['trade_filters']['filters']['price']['max']=price['max']//2
+    enqueue(mid,3)
+ # Limit initial and follow-up requests to the size of the import buffer.
+ # Round-robin across slots before assigning a second page to any extra
+ # pass. Reserve enough room for affordable and alternate currency results.
+ size=max(1,len(urls))
+ target=10 if size<=5 else 8 if size<=10 else 6
+ pages=max(1,min(target,(150-min(sum(map(len,extra.values())),75))//size))
+ left=150-pages*len(urls)
+ follow=[entries[i] for i in range(5) for entries in extra.values() if len(entries)>i]
+ wanted=[entry['pages'] for entry in follow]
+ for entry in follow:entry['pages']=0
+ for page in range(max(wanted,default=0)):
+  for entry,limit in zip(follow,wanted):
+   if left and page<limit:entry['pages']+=1;left-=1
+ for row,entries in extra.items():
+  entries[:]=[entry for entry in entries if entry['pages']]
+  for entry in entries:
+   price=unpack_url(entry['url'])['filters']['trade_filters']['filters']['price']
+   coin=price['option']
+   accepted[row][coin]=max(accepted[row].get(coin,0),price['max'])
  key=secrets.token_hex(16)
- wire='WFSEARCH:'+json.dumps(dict(key=key,league=league,urls=urls),separators=(',',':'))
+ wire='WFSEARCH:'+json.dumps(dict(key=key,league=league,urls=urls,pages=pages,extra=extra),separators=(',',':'))
  if not urls or len(wire.encode())>100000:raise ValueError('size')
- b['pending']=dict(key=key,league=league,requested=picked,context=context(d))
- return dict(wire=wire,chosen=list(picked.values()),missing=missing)
+ b['pending']=dict(key=key,league=league,requested=picked,context=context(d),accepted=accepted)
+ return dict(wire=wire,chosen=list(picked.values()),missing=missing,measured=bool(measured),
+             passes=len(urls)+sum(map(len,extra.values())),maxOffers=10*(150-left))
 
 def collect(b,d):
  ensure_current(b,d)
  sent=b.get('pending')
  if not sent or sent['context']!=context(d):raise ValueError('mismatch')
  text=d['packet'].strip()
- if len(text)>3000000:raise ValueError('size')
+ if len(text)>9000000:raise ValueError('size')
  if not text.startswith('WFPICKS:'):raise ValueError('packet')
  try:blob=json.loads(text[8:])
  except ValueError:raise ValueError('packet')
  if not isinstance(blob,dict) or blob.get('key')!=sent['key'] or blob.get('league')!=sent['league']:raise ValueError('mismatch')
  offers=blob.get('items')
- if not isinstance(offers,list) or not 1<=len(offers)<=1000:raise ValueError('packet')
+ if not isinstance(offers,list) or not 1<=len(offers)<=1800:raise ValueError('packet')
  data=[];seen=set();skips=Counter()
  for v in offers:
   try:
@@ -112,7 +200,7 @@ def collect(b,d):
    if not target:raise ValueError('slot')
    slot=target['slot'];coin=p.ALIASES.get(v['coin'])
    price=p.number(v['price'])
-   if not price or coin!=target['coin'] or price>target['cap']:raise ValueError('currency')
+   if not price or price>sent['accepted'][v['slot']].get(coin,0):raise ValueError('currency')
    if not isinstance(v['raw'],str):raise ValueError('item')
    gold=v.get('gold')
    if not str(gold).isdigit():gold=None
@@ -134,6 +222,6 @@ def collect(b,d):
  banned={v.get('sourceKey') for v in keep if v['status']!='active'}
  existing={(v.get('sourceKey'),v['slot']) for v in keep}
  fresh=[v for v in data if v['sourceKey'] not in banned and (v['sourceKey'],v['slot']) not in existing]
- if len(keep)+len(fresh)>440:raise ValueError('size')
+ if len(keep)+len(fresh)>1800:raise ValueError('size')
  return dict(rows=keep+fresh if fresh else old,added=len(fresh),skips=skips,
              missing=[x['slot'] for x in sent['requested'].values() if not any(v['slot']==x['slot'] for v in data)])

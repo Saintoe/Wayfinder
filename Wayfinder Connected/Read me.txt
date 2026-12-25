@@ -1,4 +1,4 @@
-WAYFINDER CONNECTED   /   0.2.0-beta.7
+WAYFINDER CONNECTED   /   0.2.0-beta.8
 Windows x64 • English / 简体中文 • 中文说明见下方
 
 Illustrated guide / 双语图文指南  →  app/guide.html  ·  ? → Full visual guide
@@ -52,8 +52,8 @@ ONE PLAN OUT, ONE BATCH BACK
 2. Gear → Copy searches to PoB. One clipboard message covers all matching,
    unlocked slots. To change a slot, open Slot filters below. If a weapon,
    utility or jewel slot has no suggested base, enter an English base or unique.
-   A mixed plan uses one currency per row. A single-slot refresh uses the full
-   available amount for that currency. All purchases still share one wallet.
+   Each slot can use the full budget. Price All can also search a second
+   currency and cheaper offers. The final set shares one wallet.
    Trade priorities adapt to the selected damage skill. Flexible caps broaden
    the pool. Repeat mixed searches to try other funded currencies per slot.
 3. PoB → Items → Trade for these items. Sign in through PoB if needed.
@@ -86,7 +86,8 @@ SCOPE AND LOCAL DATA
   Utility preferences compare selected rolls and quality or match explicit
   targets. Temporary effects are off. Mana estimates assume continuous primary
   use. Check sockets, triggers, minions and conditional effects manually.
-• Up to 440 offers. Shortlists test up to 64, 192 or 512 combinations and
+• Up to 1,800 offers. One slot checks each eligible offer. Multi-slot
+   shortlists test up to 64, 192 or 512 combinations and
   present up to three plans. Whole orbs only. Optional Divine → Exalted rate
   is entered manually. Gem and respec costs are separate. Up to 12 shared
   attribute changes and 10 adjacent new nodes. Enter only points you have.
@@ -126,7 +127,7 @@ WAYFINDER 互联版   /   快速上手
 1. 在 PoB 导入角色并按 Ctrl+S。返回后存档会自动出现，点击“连接角色存档”，选择同一角色，
    确认装备组和天赋树一致。填写英文赛季名、剩余预算、输出技能和防御下限。
 2. 装备 → 复制搜索到 PoB。默认一次复制所有未锁定部位。需要时在下方展开部位
-   条件，指定英文基底、暗金名称或最低属性。混合搜索为每行选一种通货。
+   条件，指定英文基底、暗金名称或最低属性。混合搜索可补搜另一种通货和低价选项。
 3. PoB → Items → Trade for these items。在 PoB 登录并选择相同赛季和
    Instant buyout。依次点 Fill from Wayfinder → Price All。保持窗口打开。
    Stop 在当前行完成后暂停，再点 Price All 继续。请等待 PoB 的限流倒计时。
@@ -142,7 +143,7 @@ WAYFINDER 互联版   /   快速上手
 注意事项
 • 交易由 PoB 原生按钮执行。Wayfinder 不处理账号凭证，也不会自动购买。剪贴板
   含搜索、价格、物品和公开卖家名等信息，请勿分享剪贴板或含角色信息的存档。
-• 最多 440 条报价，按深度测试最多 64、192 或 512 套，显示最多三套。仅支持
+• 最多 1800 条报价。单部位逐个检查，多部位按深度测试最多 64、192 或 512 套，显示最多三套。仅支持
   整数定价。临时药剂与护符效果不计入常驻属性，技能插槽与特殊机制请自行确认。
 • 主题及语言单独保存。构筑及报价可选记忆，按 XML 和装备组分别保存。
   设置和备份保存在 %LOCALAPPDATA%\WayfinderConnected。若要撤销，请关闭
@@ -163,7 +164,15 @@ Offline checks from this folder: runtime\python.exe -B -X utf8 tests\check.py -v
 
 Additional checks: runtime\python.exe -B -X utf8 tests\test_bridge.py -v
 
-BETA 7  /  SEARCH AND RECOVERY
+BETA 8  /  SEARCH AND RECOVERY
+   Close PoB and choose Update Price All if upgrading the Lite panel.
+   The default search measures modifiers on a build copy. Normalized weights
+   guide discovery only. DPS only ranks eligible plans by the weighted relative
+   gain across selected skills. Hard requirements still apply. Searches are
+   sampled and cannot guarantee every listing or combination.
+   Lite 旧版用户请先关闭 PoB 并选择「更新 Price All」。默认在构筑副本中测试词缀。
+   搜索权重只用于查找物品。仅 DPS 按所选技能的加权相对提升排列合规方案。
+   仍需满足硬性要求。搜索抽样不能保证覆盖所有报价或组合。
 1. Goals. Pick damage skills with positive PoB values. Set your league, budget,
    minimums and any locked items. Use the build tips to check mana and skill grants.
 2. Gear. Choose a group or Customize to mix individual slots. Tick Compare only

@@ -59,18 +59,18 @@ let panelState='unsupported',savedBuilds=[],libraryId='',chosenBuild='',transfer
 function panelOK(){return ['existing','installed'].includes(panelState)}
 function connection(){
  if(!ready)return '';
- const ok=panelOK(),undo=panelState==='installed',install=panelState==='original';
+ const ok=panelOK(),undo=panelState==='installed',install=['original','upgrade'].includes(panelState);
  const reason={
   missing:T('PoB was found, but Classes/TradeQuery.lua is missing. Extract all files or choose another folder.','已找到 PoB，但缺少 Classes/TradeQuery.lua。请完整解压或选择其他安装目录。'),
   unreadable:T('PoB was found. Wayfinder could not read its trade panel. Check folder permissions or switch copies.','已找到 PoB，但无法读取交易面板。请检查目录权限或切换版本。'),
   unsupported:T('PoB was found. This trade panel differs from the supported 0.27.0 and 0.28.0 versions. It was left unchanged.','已找到 PoB。此交易面板与支持的 0.27.0 和 0.28.0 版本不同，未修改文件。')
  };
- return '<section class="stack"><div class="row"><h2>'+T('PoB found','已找到 PoB')+' '+esc(pobVersion)+(usingBundle?T(' · Bundled',' · 内置版'):'')+'</h2><span class="chip">'+(ok?T('Price All ready','已连接 Price All'):install?T('Stock panel','原版面板'):T('Manual mode','手动模式'))+'</span></div>'+
+ return '<section class="stack"><div class="row"><h2>'+T('PoB found','已找到 PoB')+' '+esc(pobVersion)+(usingBundle?T(' · Bundled',' · 内置版'):'')+'</h2><span class="chip">'+(ok?T('Price All ready','已连接 Price All'):install?(panelState==='upgrade'?T('Update available','有更新'):T('Stock panel','原版面板')):T('Manual mode','手动模式'))+'</span></div>'+
  '<small class="locationPath">'+esc(installedFolder)+'</small>'+
- '<p>'+esc(reason[panelState]||(install?T('Close PoB first. Enable Price All backs up the trade panel and adds the three Wayfinder buttons.','请先关闭 PoB。启用 Price All 会备份交易面板并添加三个按钮。'):usingBundle?T('Open this copy, sign in through PoB and save your character. Keep your other PoB installations if you like.','请打开此版本，在 PoB 中登录并保存角色。可以保留原先安装的 PoB。'):T('Use this PoB installation for pricing and open the same build in both apps.','请用此版本询价，并在两个程序中打开同一个构筑。')))+'</p>'+
+ '<p>'+esc(reason[panelState]||(install?T('Close PoB first. Wayfinder keeps a backup of the trade panel and adds the three Wayfinder buttons.','请先关闭 PoB。Wayfinder 会备份交易面板并添加三个按钮。'):usingBundle?T('Open this copy, sign in through PoB and save your character. Keep your other PoB installations if you like.','请打开此版本，在 PoB 中登录并保存角色。可以保留原先安装的 PoB。'):T('Use this PoB installation for pricing and open the same build in both apps.','请用此版本询价，并在两个程序中打开同一个构筑。')))+'</p>'+
  '<div class="line">'+
  (usingBundle?button('openBundle',T('Open bundled PoB','打开内置 PoB'),'primary'):hasBundle?button('useBundle',T('Use bundled PoB','使用内置 PoB'),ok?'':'primary'):'')+
- (install||undo?button('panel',install?T('Enable Price All','启用 Price All'):T('Restore original panel','还原原版面板'),install&&!hasBundle?'primary':'',install?'enable':'undo'):'')+
+ (install||undo?button('panel',install?(panelState==='upgrade'?T('Update Price All','更新 Price All'):T('Enable Price All','启用 Price All')):T('Restore original panel','还原原版面板'),install&&!hasBundle?'primary':'',install?'enable':'undo'):'')+
  button('changeInstall',T('Change installation','更改安装位置'))+button('recheck',T('Recheck','重新检查'))+'</div>'+
  (panelCode&&!ok&&!install?'<small>'+T('Panel ID for support','面板诊断编号')+' · '+esc(panelCode)+'</small>':'')+
  (panelState==='existing'&&!usingBundle?'<small>'+T('Existing panel detected. Its original installer handles removal.','检测到已有面板。请用原安装工具还原。')+'</small>':'')+
@@ -132,18 +132,19 @@ function shopping(){
  const controls=grid(
  select('bridgeCoin',T('Search currency','搜索通货'),s.bridgeCoin,choices)+
  select('bridgeMode',T('Search order','搜索顺序'),s.bridgeMode,[['rank',T('Prioritize useful stats','优先实用属性')],['cheap',T('Lowest price','价格最低')]])+
- select('bridgeCap',T('Price per slot','单件价格上限'),s.bridgeCap,[['smart',T('Flexible cap','灵活上限')],['split',T('Share the budget','分摊预算')],['full',T('Up to full wallet','最高可用全部预算')]]));
+ select('bridgeCap',T('Price per slot','单件价格上限'),s.bridgeCap,[['smart',T('Full budget + cheaper options','完整预算 + 低价备选')],['split',T('Share the budget','分摊预算')],['full',T('Up to full wallet','最高可用全部预算')]]));
  const manual='<details class="manual"><summary>'+T('Slot filters, imported offers & manual entry','部位筛选、导入报价与手动添加')+' · '+s.rows.length+'</summary>'+market()+'</details>';
  const compareButton=s.rows.some(x=>x.status!=='sold')?button('compare',T('Compare current offers','比较现有报价')):'';
  if(!transfer)return '<section class="stack"><div class="row"><h2>'+T('Send searches to PoB','发送搜索到 PoB')+'</h2><span class="chip">'+esc(s.league)+' · '+esc(money(s.budget))+'</span></div>'+
  fold(T('Search currency, price caps & sorting','搜索通货、价格上限与排序'),
-  controls+check('mixGaps',T('Try less represented currencies on repeat mixed searches','重复混合搜索优先补齐其他通货报价'),s.mixGaps)+'<small>'+T('Flexible caps allow up to half the wallet for weapons and a chest, a quarter for other slots. The final set must fit the total budget. Trade priorities follow Build goals.','灵活上限允许武器和胸甲使用最多一半预算，其他部位四分之一，最终整套仍需在预算内。交易优先级取自构筑目标。')+'</small>')+
+  controls+check('mixGaps',T('Try less represented currencies on repeat mixed searches','重复混合搜索优先补齐其他通货报价'),s.mixGaps)+'<small>'+T('By default each slot can use the full budget. Extra searches also look for cheaper options. Only the combined purchase must fit your wallet.','默认每件都可使用全部预算，并补搜低价备选。最终整套花费必须在预算内。')+'</small>')+
  '<div class="line">'+button('sendPlan',T('Copy searches to PoB →','复制搜索到 PoB →'),'primary')+compareButton+button('page',T('Edit budget','调整预算'),'',1)+'</div>'+recap()+'</section>'+manual;
- return '<section class="stack" id="handoff"><div class="row"><span class="chip">'+esc(s.league)+' · '+transfer.chosen.length+T(' searches',' 个搜索')+'</span>'+button('editSelection',T('Edit slots','修改部位'))+'</div>'+
+ return '<section class="stack" id="handoff"><div class="row"><span class="chip">'+esc(s.league)+' · '+transfer.passes+T(' searches · up to ',' 次搜索 · 最多 ')+transfer.maxOffers+T(' offers',' 条报价')+'</span>'+button('editSelection',T('Edit slots','修改部位'))+'</div>'+
  '<h2>'+(usingBundle?T('Switch to the bundled PoB','切换到内置 PoB'):T('Switch to your selected PoB','切换到所选 PoB'))+'</h2>'+
  (transfer.manual?'<p>'+T('First copy this text with Ctrl+C.','请先按 Ctrl+C 复制下方文字。')+'</p><textarea id="wire" readonly>'+esc(transfer.wire)+'</textarea>':'<b class="good">'+T('✓ Searches copied. Keep the clipboard unchanged.','✓ 已复制搜索，请勿覆盖剪贴板。')+'</b>')+
   (transfer.missing.length?'<p class="bad">'+T('Choose a base or unique below','请在下方选择基底或暗金')+' · '+esc(transfer.missing.map(label).join(', '))+'</p>':'')+
-  fold(T('Check search caps','核对价格上限'),transfer.chosen.map(x=>'<div class="row"><span>'+esc(label(x.slot)+' '+x.target)+'</span><b>'+esc(money({[x.coin]:x.cap}))+'</b></div>').join(''))+
+  (transfer.measured?'<small>'+T('PoB tested modifier changes on your build. Search weights help find offers. DPS only ranks eligible plans by the weighted damage gain of your chosen skills.','已用 PoB 测试你的构筑对词缀的反应。搜索权重用于查找报价。仅 DPS 模式按所选技能的加权伤害提升排列合规方案。')+'</small>':'')+
+  fold(T('First pass · caps and top weights per stat point','首轮搜索 · 价格上限与每点属性权重'),transfer.chosen.map(x=>'<div class="row"><span>'+esc(label(x.slot)+' '+x.target)+'</span><b>'+esc(money({[x.coin]:x.cap}))+'</b></div>'+ (x.priorities?.length?'<small>'+esc(x.priorities.join(' · '))+'</small>':'')).join(''))+
  '<p>'+T('Open Items → Trade for these items. Check the same build and league. Sign in and select Instant buyout. Click these three buttons in PoB in order.','打开 Items → Trade for these items。核对构筑和赛季，登录并选择 Instant buyout。依次点击 PoB 中的三个按钮。')+'</p>'+
  '<div class="handoff">'+['Fill from Wayfinder','Price All','Copy results for Wayfinder'].map((x,i)=>'<div><span class="pip">'+(i+1)+'</span><b>'+x+'</b></div>').join('')+'</div>'+
  '<small>'+T('Wait for Price All to finish before copying results.','请等 Price All 完成后再复制结果。')+'</small>'+
@@ -170,8 +171,8 @@ function connectedAct(action,value){
    panelState=await api('panel',{operation:value,confirm:'TradeQuery.lua',folder:installedFolder,panelCode});invalidateTransfer();await detectConnection();notify(T('Reopen PoB to apply the change.','请重新打开 PoB 使更改生效。'))
   })
  }
- case 'refreshSlot':s.scope=value;plan=searchList=null;s.bridgeCoin='auto';page=2;invalidateTransfer();save();render(true);return;
- case 'sendPlan':return task('PoB…',async()=>{
+ case 'refreshSlot':s.scope=value;plan=searchList=null;page=2;invalidateTransfer();save();render(true);return;
+ case 'sendPlan':return task(T('Testing modifiers in PoB…','正在用 PoB 测试词缀…'),async()=>{
   if(!unlocked().some(inScope))throw Error('empty');
   invalidateTransfer();
   transfer=await api('prepare',s);
@@ -194,17 +195,17 @@ function connectedAct(action,value){
 }
 
 function externalSetup(){
- const ok=panelOK(),stock=panelState==='original';
+ const ok=panelOK(),stock=['original','upgrade'].includes(panelState);
  const saves='<div class="stack">'+libraryPicker()+'<div class="line">'+button('file',T('Browse XML','选择 XML'))+(!savedBuilds.length?button('refreshList',T('Refresh saves','刷新存档')):'')+'</div></div>';
  if(!stock&&!ok)return connection()+saves;
  const installButtons='<div class="line">'+button('changeInstall',T('Change installation','更改安装位置'))+button('recheck',T('Recheck','重新检查'))+
  (hasBundle?button('useBundle',T('Use bundled PoB','使用内置 PoB')):'')+'</div>';
- return '<section class="stack welcome"><div class="row"><span class="eyebrow">WAYFINDER / CONNECTED'+(lite?' LITE':'')+'</span><span class="chip">PoB '+esc(pobVersion)+' · '+(ok?T('Price All ready','已连接 Price All'):T('Stock panel','原版面板'))+'</span></div>'+
+ return '<section class="stack welcome"><div class="row"><span class="eyebrow">WAYFINDER / CONNECTED'+(lite?' LITE':'')+'</span><span class="chip">PoB '+esc(pobVersion)+' · '+(ok?T('Price All ready','已连接 Price All'):(panelState==='upgrade'?T('Update available','有更新'):T('Stock panel','原版面板')))+'</span></div>'+
  '<h1>'+ (stock?T('Connect your installed PoB','连接已安装的 PoB'):T('Connect your character','连接角色存档'))+'</h1>'+
  '<small class="locationPath">'+esc(installedFolder)+'</small>'+
- (stock?'<p>'+T('Close PoB first. Enable Price All backs up Classes/TradeQuery.lua and adds these three buttons. Your builds stay where they are.','先关闭 PoB。启用 Price All 将备份 Classes/TradeQuery.lua 并添加以下三个按钮。存档位置不变。')+'</p>'+
+ (stock?'<p>'+T('Close PoB first. Wayfinder keeps a backup of Classes/TradeQuery.lua and adds these three buttons. Your builds stay where they are.','先关闭 PoB。Wayfinder 将备份 Classes/TradeQuery.lua 并添加以下三个按钮。存档位置不变。')+'</p>'+
  '<div class="handoff"><div>Fill from Wayfinder</div><div>Price All</div><div>Copy results for Wayfinder</div></div>'+
- '<div>'+button('panel',T('Enable Price All','启用 Price All'),'primary','enable')+'</div>'+
+ '<div>'+button('panel',(panelState==='upgrade'?T('Update Price All','更新 Price All'):T('Enable Price All','启用 Price All')),'primary','enable')+'</div>'+
  '<small>'+T('After enabling, reopen the same PoB. If an update resets the buttons, click Recheck.','启用后请重新打开同一份 PoB。若更新后按钮消失，请点击重新检查。')+'</small>'+
  installButtons+fold(T('Continue without modifying PoB · manual entry','保留原版 PoB · 手动添加报价'),saves):
  '<p>'+T('Open this copy of PoB. Import or open your character, check your gear and skills, then press Ctrl+S. Choose the same save below.','请打开上方路径的 PoB。导入或打开角色，核实装备与技能，按 Ctrl+S 保存，在下方选择同一存档。')+'</p>'+

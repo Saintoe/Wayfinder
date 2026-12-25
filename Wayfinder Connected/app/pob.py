@@ -41,7 +41,11 @@ local function skill(sk)
  for _,tag in ipairs({'Attack','Spell','Minion','Projectile','NonWeaponAttack','Triggered'}) do
   if (a.grantedEffect.skillTypes or {})[SkillType[tag]] then table.insert(tags,tag) end
  end
- return {tags=tags,name=a.grantedEffect.name,level=a.level,block=sk.disableReason or (a.statSet and a.statSet.skillFlags.disable) or false,supports=su}
+ local weapons={}
+ for kind,enabled in pairs(a.grantedEffect.weaponTypes or {}) do
+  if enabled and type(kind)=='string' then table.insert(weapons,kind) end
+ end
+ return {tags=tags,weapons=weapons,name=a.grantedEffect.name,level=a.level,block=sk.disableReason or (a.statSet and a.statSet.skillFlags.disable) or false,supports=su}
 end
 local function modifiers(it)
  local lines={}

@@ -29,14 +29,18 @@ class Portable(unittest.TestCase):
   slots=p.CATS+p.UTILITY
   b={'doc':None,'info':{'slots':slots,'level':75,'primary':'1.0','stats':{},
      'equipment':{k:{'base':'Sample Base'} for k in slots}}}
-  d=dict(league='Example League',budget={'exalted':80},goal='balanced',locked=[],rules={},rows=[])
+  d=dict(league='Example League',bridgeCap='full',budget={'exalted':80},goal='balanced',locked=[],rules={},rows=[])
   with patch.object(p,'calc',return_value={'treeSlots':{}}):
    wire=bridge.make_plan(b,d)['wire']
+  plan=json.loads(wire[9:])
+  self.assertEqual(plan['pages'],6)
+  plan['extra']={'Ring 1':[dict(url=plan['urls']['Ring 2'],pages=2)]}
+  wire='WFSEARCH:'+json.dumps(plan)
   addon=Path(panel.__file__).with_name('trade_panel.lua').read_text('utf-8-sig')
   lua_test=r"""
 package.path="lua/?.lua;lua/?/init.lua;./?.lua;"..package.path
 local dkjson=require("dkjson")
-local self={controls={close={},pbNotice={}},slotTables={},resultTbl={},pbLeague="Example League"}
+local self={tradeQueryRequests={maxFetchPerSearch=30},controls={close={},pbNotice={}},slotTables={},resultTbl={},pbLeague="Example League"}
 function self:SetNotice(c,t)c.label=t end
 function self:ResetResultRow(i)self.resultTbl[i]=nil end
 local row_height,pane_margins_vertical=20,16
@@ -66,6 +70,8 @@ c.wayfinderPrice.click()
 for i=1,15 do
  assert(current==i)
  c.wayfinderPrice:Draw()
+ assert(self.tradeQueryRequests.maxFetchPerSearch==60)
+ if i==7 then self.resultTbl[7]={{item_string="Rarity: RARE\nGlacier Band\nSapphire Ring\nImplicits: 1\n+25% to Cold Resistance\n+70 to maximum Life",amount=1,currency='exalted',trader='Sample',whisper='PRIVATE'}} end
  if i==4 then c.wayfinderPrice.click()end
  c['priceButton'..i].label="Price Item"
  current=nil
@@ -76,8 +82,12 @@ for i=1,15 do
  c.wayfinderPrice:Draw()
  if i==4 then assert(not current);c.wayfinderPrice.click()end
 end
-assert(not current and c.wayfinderPrice.label=='Price All')
-self.resultTbl[7]={{item_string="Rarity: RARE\nGlacier Band\nSapphire Ring\nImplicits: 1\n+25% to Cold Resistance\n+70 to maximum Life",amount=1,currency='exalted',trader='Sample',whisper='PRIVATE'}}
+assert(current==7 and self.tradeQueryRequests.maxFetchPerSearch==20)
+self.resultTbl[7]={{item_string="Rarity: RARE\nGlacier Band\nSapphire Ring\nImplicits: 1\n+25% to Cold Resistance\n+71 to maximum Life",amount=1,currency='exalted',trader='Sample',whisper='PRIVATE'}}
+c.priceButton7.label='Price Item'
+current=nil
+c.wayfinderPrice:Draw()
+assert(not current and c.wayfinderPrice.label=='Price All' and self.tradeQueryRequests.maxFetchPerSearch==30)
 c.wayfinderCopy.click()
 assert(output and not output:find('PRIVATE'))
 return output
@@ -97,7 +107,7 @@ return output
     if lua.lua_pcall(vm,0,1,0):self.fail(lua.lua_tolstring(vm,-1,None))
     packet=lua.lua_tolstring(vm,-1,None).decode('utf8')
     result=bridge.collect(b,dict(d,packet=packet))
-    self.assertEqual(result['added'],1)
+    self.assertEqual(result['added'],2)
     self.assertEqual(result['rows'][0]['slot'],'Ring 1')
    finally:
     lua.lua_close(vm);p.close();os.chdir(cwd)

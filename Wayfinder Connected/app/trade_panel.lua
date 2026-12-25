@@ -10,6 +10,12 @@
 			end
 			return false
 		end
+		local function restoreFetch()
+			if loaded and loaded.fetch and self.tradeQueryRequests then
+				self.tradeQueryRequests.maxFetchPerSearch=loaded.fetch
+				loaded.fetch=nil
+			end
+		end
 		local function fill()
 			if running or searchesBusy() then return note("Wait for current searches.") end
 			local clip = Paste() or ""
@@ -22,13 +28,17 @@
 			if self.pbLeague and self.pbLeague ~= "" and self.pbLeague ~= plan.league then return note("Choose the same league in PoB.") end
 			local prefix = "https://www.pathofexile.com/trade2/search/poe2/"..plan.league.."/"
 			local chosen = {}
+			local pages=math.min(10,math.max(1,math.floor(tonumber(plan.pages) or 2)))
+			local function valid(url)
+				return type(url)=="string" and url:sub(1,#prefix)==prefix and url:sub(#prefix+1):match("^H4sI[%w_%-]+=*%s*$")
+			end
 			for i,slot in ipairs(self.slotTables) do
 				local url = plan.urls[slot.slotName]
 				if url and c["uri"..i] then
 					if type(url) ~= "string" or url:sub(1,#prefix) ~= prefix or not url:sub(#prefix+1):match("^H4sI[%w_%-]+=*%s*$") then
 						return note("Invalid PoB search.")
 					end
-					table.insert(chosen,{i=i,url=url,slot=slot.slotName})
+					table.insert(chosen,{i=i,url=url,slot=slot.slotName,pages=pages})
 				end
 			end
 			if #chosen == 0 then return note("No matching slots.") end
@@ -36,6 +46,20 @@
 				if self.resultTbl[r.i] then self:ResetResultRow(r.i) end
 				c["uri"..r.i]:SetText(r.url,true)
 			end
+			local count=#chosen
+			for n=1,count do
+				local first=chosen[n]
+				local more=type(plan.extra)=="table" and plan.extra[first.slot] or nil
+				if type(more)=="table" then
+					if #more>5 then return note("Too many search passes.") end
+					for _,extra in ipairs(more) do
+						if type(extra)~="table" or not valid(extra.url) then return note("Invalid search pass.") end
+						table.insert(chosen,{i=first.i,url=extra.url,slot=first.slot,extra=true,
+							pages=math.min(10,math.max(1,math.floor(tonumber(extra.pages) or 2)))})
+					end
+				end
+			end
+			restoreFetch()
 			cursor, waiting = 1, nil
 			loaded = {key=plan.key, rows=chosen,league=plan.league}
 			note(#chosen.." filled. Click Price All.")
@@ -44,13 +68,18 @@
 			if not loaded then return note("Fill searches first.") end
 			if self.pbLeague ~= loaded.league then return note("Check league and refill.") end
 			if running or searchesBusy() then return note("Wait for current searches.") end
-			local rows = {}
+			local rows, seen = {}, {}
 			for _,r in ipairs(loaded.rows) do
-				if c["uri"..r.i].buf == r.url and self.resultTbl[r.i] then
-					for _,v in ipairs(self.resultTbl[r.i]) do
+				local results=r.offers or (not r.done and c["uri"..r.i].buf==r.url and self.resultTbl[r.i])
+				if results then
+					for _,v in ipairs(results) do
 						if type(v.item_string) == "string" and v.currency and v.amount then
+							local id=r.slot.."\n"..(v.trader or "").."\n"..v.item_string.."\n"..v.currency.."\n"..v.amount
+							if not seen[id] then
+								seen[id]=true
 							table.insert(rows,{slot=r.slot,raw=v.item_string,price=v.amount,coin=v.currency,
 								seller=v.trader or "",gold=v.fee or ""})
+							end
 						end
 					end
 				end
@@ -61,6 +90,7 @@
 		end
 		local function pause(msg)
 			running = false
+			restoreFetch()
 			c.wayfinderPrice.label = "Price All"
 			if msg then note(msg) end
 		end
@@ -74,6 +104,8 @@
 					return pause() -- retain PoB's error and retry this row on resume
 				end
 				if c["uri"..waiting.i].buf ~= waiting.url then return pause("Row edited. Refill searches.") end
+				waiting.offers=self.resultTbl[waiting.i] or {}
+				waiting.done=true
 				waiting = nil
 				cursor = cursor + 1
 			end
@@ -81,15 +113,23 @@
 			if not r then
 				local found = 0
 				for _,entry in ipairs(loaded.rows) do
-					if self.resultTbl[entry.i] and #self.resultTbl[entry.i] > 0 then found = found + 1 end
+					if entry.offers and #entry.offers > 0 then found = found + 1 end
 				end
 				cursor = 1
-				return pause(found.."/"..#loaded.rows.." rows with offers. "..(found > 0 and "Copy results." or "Try wider filters."))
+				return pause(found.."/"..#loaded.rows.." passes with offers. "..(found > 0 and "Copy results." or "Try wider filters."))
+			end
+			if r.extra or loaded.repeating then
+				if self.resultTbl[r.i] then self:ResetResultRow(r.i) end
+				c["uri"..r.i]:SetText(r.url,true)
 			end
 			if c["uri"..r.i].buf ~= r.url then return pause("Row edited. Refill searches.") end
 			local button = c["priceButton"..r.i]
 			if not button or not button:IsEnabled() then return pause("Check login or row "..r.i..".") end
 			if self.resultTbl[r.i] then self:ResetResultRow(r.i) end
+			if self.tradeQueryRequests then
+				loaded.fetch=loaded.fetch or self.tradeQueryRequests.maxFetchPerSearch
+				self.tradeQueryRequests.maxFetchPerSearch=10*r.pages
+			end
 			waiting = r
 			c.wayfinderPrice.label = "Stop "..cursor.."/"..#loaded.rows
 			note("Pricing "..r.slot.." ...")
@@ -101,6 +141,10 @@
 			if running then return pause("Paused. Price All resumes.") end
 			if not loaded then return note("Fill from Wayfinder first.") end
 			if searchesBusy() then return note("Wait for current searches.") end
+			if cursor==1 and not waiting and loaded.rows[1].done then
+				loaded.repeating=true
+				for _,r in ipairs(loaded.rows) do r.offers=nil;r.done=nil end
+			end
 			running = true
 			advance()
 		end

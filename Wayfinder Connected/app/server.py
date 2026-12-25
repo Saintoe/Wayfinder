@@ -5,7 +5,7 @@ from pathlib import Path
 import planner as p
 import panel,bridge,hashlib,re
 
-VERSION='0.2.0-beta.7'
+VERSION='0.2.0-beta.8'
 PORT=48958
 ROOT=f'http://127.0.0.1:{PORT}'
 HOME=Path(__file__).resolve().parent
@@ -83,7 +83,7 @@ def detect():
  # Older versions may have saved an incompatible path. Favor a complete portable
  # copy over an unrecognized panel unless the user explicitly selected it.
  if pref and install(pref):
-  if panel.status() in ('original','installed','existing') or not bundled():return True
+  if panel.status() in ('original','upgrade','installed','existing') or not bundled():return True
  if install(bundled()):return True
  if LITE:
   # Honor an explicit path from an earlier release. @bundle is relative to that old ZIP.
@@ -93,7 +93,7 @@ def detect():
  fallback=None
  for folder in installed_folders():
   if install(folder):
-   if panel.status() in ('original','installed','existing'):return True
+   if panel.status() in ('original','upgrade','installed','existing'):return True
    fallback=fallback or folder
  if fallback and install(fallback):return True
  os.environ.pop('POE2_POB',None)
@@ -255,7 +255,7 @@ class Handler(BaseHTTPRequestHandler):
   last=time.monotonic()
   try:
    n=int(self.headers.get('Content-Length',0))
-   if not 1<=n<=8000000:raise ValueError('size')
+   if not 1<=n<=24000000:raise ValueError('size')
    payload=json.loads(self.rfile.read(n))
    if payload['action']=='quit':
     self.reply(True);threading.Thread(target=self.server.shutdown).start();return
