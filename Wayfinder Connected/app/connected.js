@@ -125,27 +125,34 @@ function recap(){
 function shopping(){
  if(s.ssf)return market();
  if(!panelOK())return connection()+market();
- const options=b.slots.filter(k=>!s.locked.includes(k)&&!s.rows.some(x=>x.slot===k&&x.status==='owned'));
+
  const funded=coins.filter(k=>Number(s.budget[k])>0||k==='exalted'&&s.budget.rate>0&&s.budget.divine>0);
  const choices=[['auto',T('Mix from wallet','按预算分配')],...funded];
- const controls=grid(select('scope',T('Slots to price','搜索范围'),s.scope,[['all',T('All unlocked','全部未锁定部位')],['gear',T('Main equipment','主要装备')],['extras',T('Flasks, charms & jewels','药剂、护符及珠宝')],...options])+
+ const controls=grid(
  select('bridgeCoin',T('Search currency','搜索通货'),s.bridgeCoin,choices)+
  select('bridgeMode',T('Search order','搜索顺序'),s.bridgeMode,[['rank',T('Prioritize useful stats','优先实用属性')],['cheap',T('Lowest price','价格最低')]])+
- select('bridgeCap',T('Price per slot','单件价格上限'),s.bridgeCap,[['split',T('Share the budget','分摊预算')],['full',T('Up to full wallet','最高可用全部预算')]]));
- return '<section class="stack"><div class="row"><h2>'+T('Price gear in PoB','在 PoB 中批量询价')+'</h2><span class="chip">'+esc(s.league)+' · '+esc(money(s.budget))+'</span></div>'+
- controls+'<small>'+T('One currency per row. Mixed searches prioritize Divines for the weapon and body armour. Useful stats favors resistance and life where appropriate. Use the filters below for damage mods, special bases or uniques.','每行使用一种通货。混合模式优先将神圣石用于武器和胸甲。实用属性优先考虑抗性和生命。可在下方设置伤害词缀、指定基底或暗金条件。')+'</small>'+
- '<div class="step"><span class="pip">1</span><div class="stack"><div class="line">'+button('sendPlan',T('Copy searches to PoB','复制搜索到 PoB'),'primary')+button('page',T('Edit budget','调整预算'),'',1)+'</div>'+
- (transfer?'<b class="good">'+transfer.chosen.length+T(' searches ready',' 个搜索已准备好')+'</b>'+
- (transfer.missing.length?'<p class="bad">'+T('Choose a base or unique below','请在下方选择基底或暗金')+' · '+esc(transfer.missing.map(label).join(', '))+'</p>':'')+
- fold(T('Check search caps','核对价格上限'),transfer.chosen.map(x=>'<div class="row"><span>'+esc(label(x.slot)+' '+x.target)+'</span><b>'+esc(money({[x.coin]:x.cap}))+'</b></div>').join(''))+
- (transfer.manual?'<p>'+T('Select this text and press Ctrl+C.','选中下方文字并按 Ctrl+C。')+'</p><textarea id="wire" readonly>'+esc(transfer.wire)+'</textarea>':''):'')+'</div></div>'+
- '<div class="step"><span class="pip">2</span><div><h3>PoB · Items → Trade for these items</h3><p>'+T('Use the same build, tree and league. Sign in through PoB. Select Instant buyout. Click the buttons in order, leaving the panel open until it finishes.','在 PoB 打开相同构筑、天赋树与赛季，登录后选择 Instant buyout。按顺序点击以下按钮，保持交易窗口开启直到完成。')+'</p><b>Fill from Wayfinder → Price All → Copy results for Wayfinder</b></div></div>'+
- '<div class="step"><span class="pip">3</span><div class="stack"><h3>'+T('Bring back all offers','导入整批报价')+'</h3><div class="line">'+button('readResults',T('Paste & optimize','粘贴并优化'),'primary')+
- (s.rows.length?button('compare',T('Compare current offers','比较现有报价')):'')+'</div>'+
- check('replaceBatch',T('Refresh matching slots and currencies. Keep owned and sold items.','刷新对应部位与通货，保留已购和已售记录。'),replaceBatch)+
- '<textarea id="packet" rows="2" data-key="packet" placeholder="'+T('Or press Ctrl+V here, then Paste & optimize','也可在此按 Ctrl+V，再点击粘贴并优化')+'">'+esc(packet)+'</textarea>'+
- '<small>'+T('If PoB omits gold fees, fill them in below before setting a gold limit. Flasks and charms use the same base and improved recovery, duration, charge or quality rolls unless you specify a target.','若 PoB 缺少金币手续费，请在下方补填再设置金币上限。未指定目标时，药剂与护符按相同基底的恢复、持续时间、充能或品质提升筛选。')+'</small></div></div>'+
- recap()+'</section><details class="manual"><summary>'+T('Slot filters, imported offers & manual entry','部位筛选、导入报价与手动添加')+' · '+s.rows.length+'</summary>'+market()+'</details>'
+ select('bridgeCap',T('Price per slot','单件价格上限'),s.bridgeCap,[['smart',T('Flexible cap','灵活上限')],['split',T('Share the budget','分摊预算')],['full',T('Up to full wallet','最高可用全部预算')]]));
+ const manual='<details class="manual"><summary>'+T('Slot filters, imported offers & manual entry','部位筛选、导入报价与手动添加')+' · '+s.rows.length+'</summary>'+market()+'</details>';
+ const compareButton=s.rows.some(x=>x.status!=='sold')?button('compare',T('Compare current offers','比较现有报价')):'';
+ if(!transfer)return '<section class="stack"><div class="row"><h2>'+T('Send searches to PoB','发送搜索到 PoB')+'</h2><span class="chip">'+esc(s.league)+' · '+esc(money(s.budget))+'</span></div>'+
+ fold(T('Search currency, price caps & sorting','搜索通货、价格上限与排序'),
+  controls+check('mixGaps',T('Try less represented currencies on repeat mixed searches','重复混合搜索优先补齐其他通货报价'),s.mixGaps)+'<small>'+T('Flexible caps allow up to half the wallet for weapons and a chest, a quarter for other slots. The final set must fit the total budget. Trade priorities follow Build goals.','灵活上限允许武器和胸甲使用最多一半预算，其他部位四分之一，最终整套仍需在预算内。交易优先级取自构筑目标。')+'</small>')+
+ '<div class="line">'+button('sendPlan',T('Copy searches to PoB →','复制搜索到 PoB →'),'primary')+compareButton+button('page',T('Edit budget','调整预算'),'',1)+'</div>'+recap()+'</section>'+manual;
+ return '<section class="stack" id="handoff"><div class="row"><span class="chip">'+esc(s.league)+' · '+transfer.chosen.length+T(' searches',' 个搜索')+'</span>'+button('editSelection',T('Edit slots','修改部位'))+'</div>'+
+ '<h2>'+T('Switch to the bundled PoB','切换到内置 PoB')+'</h2>'+
+ (transfer.manual?'<p>'+T('First copy this text with Ctrl+C.','请先按 Ctrl+C 复制下方文字。')+'</p><textarea id="wire" readonly>'+esc(transfer.wire)+'</textarea>':'<b class="good">'+T('✓ Searches copied. Keep the clipboard unchanged.','✓ 已复制搜索，请勿覆盖剪贴板。')+'</b>')+
+  (transfer.missing.length?'<p class="bad">'+T('Choose a base or unique below','请在下方选择基底或暗金')+' · '+esc(transfer.missing.map(label).join(', '))+'</p>':'')+
+  fold(T('Check search caps','核对价格上限'),transfer.chosen.map(x=>'<div class="row"><span>'+esc(label(x.slot)+' '+x.target)+'</span><b>'+esc(money({[x.coin]:x.cap}))+'</b></div>').join(''))+
+ '<p>'+T('Open Items → Trade for these items. Check the same build and league. Sign in and select Instant buyout. Click these three buttons in PoB in order.','打开 Items → Trade for these items。核对构筑和赛季，登录并选择 Instant buyout。依次点击 PoB 中的三个按钮。')+'</p>'+
+ '<div class="handoff">'+['Fill from Wayfinder','Price All','Copy results for Wayfinder'].map((x,i)=>'<div><span class="pip">'+(i+1)+'</span><b>'+x+'</b></div>').join('')+'</div>'+
+ '<small>'+T('Wait for Price All to finish before copying results.','请等 Price All 完成后再复制结果。')+'</small>'+
+ '<div class="line">'+button('sendPlan',T('Copy searches again','重新复制搜索'))+'</div></section>'+
+ '<section class="stack"><h2>'+T('Back in Wayfinder','返回 Wayfinder')+'</h2>'+
+ '<div class="line">'+button('readResults',T('Paste & optimize →','粘贴并优化 →'),'primary')+compareButton+'</div>'+
+  check('replaceBatch',T('Refresh matching slots and currencies. Keep owned and sold items.','刷新对应部位与通货，保留已购和已售记录。'),replaceBatch)+
+  '<textarea id="packet" rows="2" data-key="packet" placeholder="'+T('Or press Ctrl+V here, then Paste & optimize','也可在此按 Ctrl+V，再点击粘贴并优化')+'">'+esc(packet)+'</textarea>'+
+ recap()+'</section>'+manual
+
 }
 function connectedAct(action,value){
  switch(action){
@@ -162,12 +169,13 @@ function connectedAct(action,value){
    panelState=await api('panel',{operation:value,confirm:'TradeQuery.lua'});invalidateTransfer();await detectConnection();notify(T('Reopen PoB to apply the change.','请重新打开 PoB 使更改生效。'))
   })
  }
- case 'refreshSlot':s.scope=value;s.bridgeCoin='auto';page=2;invalidateTransfer();save();render(true);return;
+ case 'refreshSlot':s.scope=value;plan=searchList=null;s.bridgeCoin='auto';page=2;invalidateTransfer();save();render(true);return;
  case 'sendPlan':return task('PoB…',async()=>{
+  if(!unlocked().some(inScope))throw Error('empty');
   invalidateTransfer();
   transfer=await api('prepare',s);
   try{await navigator.clipboard.writeText(transfer.wire)}catch{transfer.manual=true}
-  render();if($('wire'))$('wire').select();
+  render(true);if($('wire'))$('wire').select();
   notify(transfer.manual?T('Press Ctrl+C to copy the plan.','请按 Ctrl+C 复制计划。'):T('Copied. Click Fill from Wayfinder in PoB.','已复制。请在 PoB 中点击 Fill from Wayfinder。'))
  });
  case 'readResults':return task(T('Importing offers…','导入报价…'),async()=>{
@@ -178,8 +186,8 @@ function connectedAct(action,value){
   const res=await api('collect',{...s,packet:text,replace:replaceBatch});
   report={added:res.added,missing:res.missing,skips:res.skips,unknown:res.rows.filter(x=>x.status==='active'&&x.price&&x.gold==null).length};
   packet='';plan=null;s.rows=res.rows;save();render();
-  if(!res.added){notify(T('No new matching offers. Review the import summary.','无符合条件的新报价。请查看导入摘要。'));return}
-  await compare()
+  if(!res.added){document.querySelector('#packet')?.scrollIntoView({block:'center'});notify(T('No new matching offers. Review the import summary.','无符合条件的新报价。请查看导入摘要。'));return}
+  transfer=null;render();await compare()
  })
  }
 }

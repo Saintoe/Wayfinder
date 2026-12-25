@@ -37,7 +37,11 @@ local function skill(sk)
  local su={}
  for j,v in ipairs(sk.effectList or {}) do if j>1 then table.insert(su,v.grantedEffect.name) end end
  local a=sk.activeEffect
- return {name=a.grantedEffect.name,level=a.level,block=sk.disableReason or (a.statSet and a.statSet.skillFlags.disable) or false,supports=su}
+ local tags={}
+ for _,tag in ipairs({'Attack','Spell','Minion','Projectile','NonWeaponAttack','Triggered'}) do
+  if (a.grantedEffect.skillTypes or {})[SkillType[tag]] then table.insert(tags,tag) end
+ end
+ return {tags=tags,name=a.grantedEffect.name,level=a.level,block=sk.disableReason or (a.statSet and a.statSet.skillFlags.disable) or false,supports=su}
 end
 local function modifiers(it)
  local lines={}
@@ -61,7 +65,8 @@ function readbuild(xml)
  local o=build.calcsTab.mainOutput
  build:RefreshStatList()
  local r={ws=e.weaponSet,skill=skill(e.player.mainSkill),skills={},warnings=build.controls.warnings.lines,requiredLevel=0,items={},gearMods={}}
- for _,k in ipairs({'ReqStr','ReqDex','ReqInt','Str','Dex','Int','Spirit','SpiritUnreserved','CharmLimit','ManaCost','ManaRegen','ManaRegenRecovery','NetManaRegen','ManaUnreserved','ManaLeechGainRate','ManaLeechRateTotal','ManaOnHitRate','Speed','ManaPerSecondCost','ManaOnKill','Evasion','Armour','EnergyShield','Life','TotalDPS','CombinedDPS','TotalEHP','HitChance','BlockChance','Mana','PhysicalMaximumHitTaken','ColdMaximumHitTaken','FireMaximumHitTaken','LightningMaximumHitTaken','ChaosMaximumHitTaken','EffectiveMovementSpeedMod','MovementSpeedMod','EvadeChance','DeflectChance','FireResistTotal','ColdResistTotal','LightningResistTotal','ChaosResist','FireResist','ColdResist','LightningResist'}) do r[k]=o[k] end
+ for _,k in ipairs({'ReqStr','ReqDex','ReqInt','Str','Dex','Int','Spirit','SpiritUnreserved','CharmLimit','ManaCost','ManaRegen','ManaRegenRecovery','NetManaRegen','ManaUnreserved','ManaLeechGainRate','ManaLeechRateTotal','ManaOnHitRate','Speed','ManaPerSecondCost','ManaOnKill','Evasion','Armour','EnergyShield','Life','AverageDamage','TotalDPS','TotalDotDPS','CombinedDPS','TotalEHP','HitChance','BlockChance','Mana','PhysicalMaximumHitTaken','ColdMaximumHitTaken','FireMaximumHitTaken','LightningMaximumHitTaken','ChaosMaximumHitTaken','EffectiveMovementSpeedMod','MovementSpeedMod','EvadeChance','DeflectChance','FireResistTotal','ColdResistTotal','LightningResistTotal','ChaosResist','FireResist','ColdResist','LightningResist'}) do r[k]=o[k] end
+ r.MinionDPS=(o.Minion or {}).CombinedDPS or 0
  for _,req in ipairs(e.requirementsTableGems or {}) do
   if req.source=="Support Gems" then r.supportCost={req.Str,req.Dex,req.Int} end
  end
@@ -115,10 +120,39 @@ function readbuild(xml)
  end
  for k,v in pairs(e.player.itemList) do
   r.items[k]={v.name,v.baseName,v.type};r.gearMods[k]=modifiers(v)
-  if k=='Weapon 1' then r.weaponDPS=((v.weaponData or {})[1] or {}).TotalDPS end
+  if k=='Weapon 1' then r.weaponDPS=((v.weaponData or {})[1] or {}).TotalDPS;r.weaponAPS=((v.weaponData or {})[1] or {}).AttackRate end
   r.requiredLevel=math.max(r.requiredLevel,(v.requirements or {}).level or 0)
  end
  return require('dkjson').encode(r)
+end
+function sockets(raw)
+ local json=require('dkjson')
+ local q=json.decode(raw)
+ local it=new('Item'):Item(q.raw)
+ it:BuildModList()
+ local list=build.itemsTab:GetValidRunesForItem(it)
+ local options={}
+ for _,r in ipairs(list) do
+  if r.name and r.name~='None' then
+   options[r.name]={kind=r.type,limit=r.limit,level=r.req,lines=r.lines,bound=r.isSocketBound}
+  end
+ end
+ local names={}
+ for i=1,it.itemSocketCount or 0 do
+  local old=it.runes[i] or 'None'
+  names[i]=old
+  if q.names and q.names[i]~=old then
+   assert(options[q.names[i]] and not build.itemsTab:IsSocketBoundRune(it,old,list),'Invalid socket replacement')
+   it.runes[i]=q.names[i]
+  end
+ end
+ if q.names then
+  assert(#q.names==#names)
+  it:UpdateRunes()
+  it:BuildModList()
+  return json.encode({raw=it:BuildRaw()})
+ end
+ return json.encode({names=names,options=options})
 end
 function parseitem(raw)
  local it=new('Item'):Item(raw)
@@ -136,7 +170,7 @@ def invoke(op,value):
  top(L,0)
  fn('lua_pushstring',S,P,S)(L,value.encode())
  fn('lua_setfield',None,P,I,S)(L,-10002,b'input')
- run('result='+{'calc':'readbuild(input)','parse':'parseitem(input)','export':'assert(build:SaveDB("Wayfinder"))'}[op])
+ run('result='+{'sockets':'sockets(input)','calc':'readbuild(input)','parse':'parseitem(input)','export':'assert(build:SaveDB("Wayfinder"))'}[op])
  fn('lua_getfield',None,P,I,S)(L,-10002,b'result')
  s=string(L,-1,None).decode()
  return s if op=='export' else json.loads(s)

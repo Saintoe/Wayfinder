@@ -19,11 +19,11 @@ BUTTONS = (b"Fill from Wayfinder", b"Price All", b"Copy results for Wayfinder")
 FILES = [
     "Start Wayfinder.cmd", "Read me.txt",
     *("app/" + name for name in (
-        "PoB-LICENSE.md app.js bridge.py connected.js graph.css graph.js index.html mana.py "
-        "panel.py passives.py picker.py planner.py pob.py server.py simple.lua style.css "
+        "PoB-LICENSE.md app.js bridge.py connected.js guidance.js guide.html graph.css graph.js index.html mana.py "
+        "profiles.py sockets.py panel.py passives.py picker.py planner.py pob.py server.py simple.lua style.css "
         "trade_panel.lua wrapper.lua"
     ).split()),
-    *("tests/" + name for name in ("check.py", "test_bridge.py", "test_location.py", "test_portable.py")),
+    *("tests/" + name for name in ("check.py", "test_bridge.py", "test_location.py", "test_portable.py", "test_profiles.py", "test_choices.py")),
 ]
 
 

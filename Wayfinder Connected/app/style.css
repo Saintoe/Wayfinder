@@ -95,3 +95,22 @@ footer button{font-size:12px;padding:5px 9px}
 .locator input{padding:13px 14px;font-size:16px}
 .locator #installMessage{margin-top:-10px}
 .locationPath{overflow-wrap:anywhere}
+
+.welcome{max-width:740px;margin:38px auto;gap:22px;padding:clamp(20px,4vw,40px)}
+.welcome h1{font-size:clamp(26px,4vw,42px);letter-spacing:-.045em}
+.welcome .step{background:var(--fill);border-radius:18px;padding:18px}
+.welcome .step>div{flex:1}
+.workflow,.handoff{display:flex;gap:6px;align-items:stretch}
+.workflow{background:var(--fill);padding:5px;border-radius:16px}
+.workflow button,.handoff>div{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;line-height:1.25}
+.workflow button{border:none;background:transparent;color:var(--muted);padding:10px 6px}
+.workflow button[aria-current]{background:var(--panel);box-shadow:0 2px 6px #11162812;color:var(--accent)}
+.workflow button span,.handoff .pip{display:grid;place-items:center;border-radius:50%;width:26px;height:26px;flex:none;background:var(--tint);color:var(--accent);font-weight:700;font-size:13px}
+.workflow button[aria-current] span{background:#4753cc;color:#fff}
+.handoff>div{background:var(--tint);border-radius:14px;padding:17px 10px}
+.handoff .pip{background:var(--panel)}
+.handoff>div+div:before{content:'→';font-weight:bold;color:var(--accent)}
+#problem:empty{display:none}
+#candidates article{border:1px solid var(--edge)}
+#candidates article .line b{color:var(--accent)}
+@media(max-width:680px){.workflow{gap:1px}.workflow button{flex-direction:column;font-size:12px;align-items:center;padding:9px 4px}.handoff{flex-direction:column}.handoff>div{justify-content:flex-start}.handoff>div+div:before{display:none}.welcome{margin:16px auto}}

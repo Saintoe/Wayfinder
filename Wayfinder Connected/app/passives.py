@@ -82,7 +82,9 @@ def inspect(doc,with_map=False):
     except (OSError,AttributeError,IndexError,TypeError,ValueError,KeyError):
         return empty
     allocated=ids(s)
-    shared=allocated-ids(s.find('WeaponSet1'))-ids(s.find('WeaponSet2'))
+    shared=allocated.copy()
+    for group in s:
+        if re.fullmatch(r'WeaponSet\d+',group.tag):shared-=ids(group)
     shared-={int(x.get('nodeId')) for x in s.findall('Overrides/VariantOverride') if x.get('nodeId','').isdigit()}
     override=s.find('Overrides/AttributeOverride')
     assigned={k:sorted(ids(override,k.lower()+'Nodes') & normal & shared) for k in ATTR}
@@ -176,3 +178,22 @@ def equip_order(doc,items,changes,reference):
                 break
         else:return None
     return order
+
+
+def variations(tree,d,stats,required,changes):
+    """One extra shared travel change. Equivalent +5 nodes need only one trial."""
+    swaps,points=capacity(tree,d)
+    used={c['node'] for c in changes}
+    swaps-=sum(bool(c['src']) for c in changes)
+    points-=sum(not c['src'] for c in changes)
+    for src in (None,*ATTR):
+        if src:
+            if swaps<=0 or stats[src]-5<required[src]:continue
+            pool=tree['nodes'][src]
+        elif points>0:pool=tree['free']
+        else:continue
+        node=next((i for i in pool if i not in used),None)
+        if node is None:continue
+        for dst in ATTR:
+            if dst!=src:
+                yield dict(node=node,src=src,dst=dst,route=tree['locations'][node],optional=True)

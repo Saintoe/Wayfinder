@@ -5,7 +5,7 @@ from pathlib import Path
 import planner as p
 import panel,bridge,hashlib,re
 
-VERSION='0.2.0-beta.4'
+VERSION='0.2.0-beta.6'
 PORT=48958
 ROOT=f'http://127.0.0.1:{PORT}'
 HOME=Path(__file__).resolve().parent
@@ -125,7 +125,7 @@ def save_installation(value):
   CFG.write_text('@bundle' if folder==bundled() else str(folder),encoding='utf8')
  except OSError:raise ValueError('config')
  cancel_picker()
- p.close();state.clear();job.clear();p.cache.clear();p.parse.cache_clear();p.passives.graph.cache_clear()
+ p.close();state.clear();job.clear();p.cache.clear();p.parse.cache_clear();p.passives.graph.cache_clear();p.sockets.options.cache_clear();p.sockets.rebuild.cache_clear()
  os.environ['POE2_POB']=str(folder)
  return True
 
@@ -167,8 +167,15 @@ def request(d):
    return p.batch(state,d)
   if action=='search':return p.search(state,d)
   if action=='searches':return p.searches(state,d)
-  if action=='baseline':return p.report(p.calc(state['doc'],d['primary']))
+  if action=='baseline':
+   stats=p.report(p.calc(state['doc'],d['primary']))
+   key=d.get('manaSkill')
+   if key and key!=d['primary']:
+    if key not in state['info']['skills']:raise ValueError('skills')
+    stats.update(manaSource=key,sustain=p.calc(state['doc'],key)['sustain'])
+   return stats
   if action=='export':
+   bridge.ensure_current(state,d)
    if d['result']!=state.get('result'):raise ValueError('expired')
    return p.export(state,state['plan'],p.number(d['index'],2))
   if action!='optimize':raise ValueError('invalid')
@@ -206,7 +213,7 @@ class Handler(BaseHTTPRequestHandler):
  def do_GET(self):
   if self.headers.get('Host')!=ROOT[7:]:return self.reply({},status=403)
   if self.path=='/alive':return self.reply({'app':'wayfinder-connected','version':VERSION})
-  if self.path not in ('/','/graph.js','/graph.css','/connected.js','/app.js','/style.css'):return self.reply({},status=404)
+  if self.path not in ('/','/graph.js','/graph.css','/connected.js','/guidance.js','/guide.html','/app.js','/style.css'):return self.reply({},status=404)
   f=HOME/(self.path[1:] or 'index.html')
   self.reply(f.read_text(encoding='utf8').replace('__TOKEN__',TOKEN),{'.html':'text/html','.js':'text/javascript','.css':'text/css'}[f.suffix])
  def do_POST(self):

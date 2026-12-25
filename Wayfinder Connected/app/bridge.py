@@ -2,7 +2,7 @@
 from pathlib import Path
 from collections import Counter
 import os,json,secrets,hashlib,base64,gzip,math
-import planner as p
+import planner as p, profiles
 
 def library():
  root=Path(os.environ.get('POE2_BUILDS',Path.home()/'Documents'/'Path of Building (PoE2)'/'Builds')).resolve()
@@ -31,7 +31,7 @@ def read(key):
  return xml
 
 def context(d):
- fields=['league','budget','locked','primary','damage','goal','ssf','bridgeCoin','scope','bridgeMode','bridgeCap','elements','chaos','minimums','treeSwaps','treePoints','manaMode']
+ fields=['league','budget','locked','primary','damage','goal','ssf','scope','picked','metric','profile','broad','guideMode','guideTargets','weights','manaSkill','bridgeCoin','bridgeMode','bridgeCap','mixGaps','elements','chaos','minimums','treeSwaps','treePoints','manaMode']
  fields={k:d.get(k) for k in fields}
  fields['rules']={k:v for k,v in d['rules'].items() if any(v.values())}
  fields['owned']=[r['slot'] for r in d['rows'] if r['status']=='owned']
@@ -50,8 +50,7 @@ def make_plan(b,d):
  ensure_current(b,d)
  league=d['league'].strip()
  if not league or any(x in league for x in '\r\n/?#\\'):raise ValueError('league')
- scope=d.get('scope','all')
- slots=[x for x in p.searches(b,d) if scope in ('all',x['slot']) or (scope=='gear' and x['slot'] in p.CATS) or (scope=='extras' and x['slot'] not in p.CATS)]
+ slots=p.searches(b,d)
  missing=[x['slot'] for x in slots if not x['links']]
  slots=[x for x in slots if x['links']]
  if not slots:raise ValueError('base' if missing else 'empty')
@@ -69,28 +68,22 @@ def make_plan(b,d):
   if mode!='auto':coin=mode
   elif slot in priority[:premium]:coin='divine'
   else:coin=normal[i%len(normal)];i+=1
+  if mode=='auto' and d.get('mixGaps',True):
+   coin=profiles.currency(slot,coins,coin,d)
   link=next(v for v in item['links'] if v['coin']==coin)
   q=unpack_url(link['url'])
   price=q['filters']['trade_filters']['filters']['price']
-  if d.get('bridgeCap')=='full' or len(slots)==1:
+  if d.get('bridgeCap') in ('smart','full') or len(slots)==1:
    full=p.number(d['budget'].get(coin,0))
    if coin=='exalted':full+=p.number(d['budget'].get('divine',0))*p.number(d['budget'].get('rate',0))
+   if d.get('bridgeCap')=='smart' and len(slots)>1:
+    full=max(price['max'],math.ceil(full/(2 if slot.startswith('Weapon') or slot=='Body Armour' else 4)))
    price['max']=min(full,100000000)
   if d['budget'].get('gold') not in ('',None):
    q['filters']['trade_filters']['filters']['fee']={'max':p.number(d['budget']['gold'])}
-  # PoB sorts its first page by a weight group when present. Never require
-  # attack-specific modifiers for spell, minion or other builds.
-  if d.get('bridgeMode','rank')=='rank' and not q.get('name') and slot in p.CATS:
-   if not slot.startswith('Weapon'):
-    weights={'res':.85,'chaos':1.2,'life':.05 if d['goal']=='EnergyShield' else .7}
-    if slot=='Boots':weights['speed']=2
-    for k in ('str','dex','int'):
-     stats=b['info']['stats']
-     if stats.get(k.title(),0)-stats.get('Req'+k.title(),0)<8:weights[k]=.8
-    q['stats'].insert(0,dict(type='weight',filters=[dict(id=p.STATS[k],value=dict(weight=v)) for k,v in weights.items()]))
-   else:
-    # For a weapon, avoid the cheapest low-level price band when possible.
-    if price['max']>=4:price['min']=max(1,price['max']//3)
+  if d.get('bridgeMode','rank')=='rank' and not q.get('name') and (slot in p.CATS or slot.startswith('Jewel ')):
+   weights=profiles.trade_weights(b['info'],d,slot)
+   if weights:q['stats'].insert(0,dict(type='weight',filters=[dict(id=p.STATS[k],value=dict(weight=v)) for k,v in weights.items()]))
   token=p.trade_link(league,q).rsplit('/',1)[1]
   urls[row]='https://www.pathofexile.com/trade2/search/poe2/'+league+'/'+token+'='*(-len(token)%4)
   picked[row]=dict(slot=slot,coin=coin,cap=price['max'],target=item['target'])

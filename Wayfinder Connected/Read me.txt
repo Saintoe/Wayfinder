@@ -1,5 +1,7 @@
-WAYFINDER CONNECTED   /   0.2.0-beta.4
+WAYFINDER CONNECTED   /   0.2.0-beta.6
 Windows x64 • English / 简体中文 • 中文说明见下方
+
+Illustrated guide / 双语图文指南  →  app/guide.html  ·  ? → Full visual guide
 
 ONE-TIME SETUP
 1. If upgrading, use Quit Wayfinder at the bottom of the old page first.
@@ -23,6 +25,24 @@ ONE-TIME SETUP
 3. Import your character in PoB. Check active equipment, tree, main skill and
    configuration. Press Ctrl+S. Keep this same build and equipment set open.
 
+BUILD GOALS
+1. Confirm the damage skill and the skill that spends mana. For Thunderstep with
+   Leap Slam, Wayfinder measures Thunderous Impact damage and Leap Slam mana.
+   It locks equipped Thunderstep, Surefooted Sigil and Mjölner on a fresh plan.
+   Review Lock equipment. Other builds can choose a trade profile manually.
+2. Set your own resistance floors and budget. Partial upgrades are opt-in.
+   An existing elemental gap may remain but cannot grow. Strict skill, health,
+   mana and other minimums still apply. Shared +5 travel changes default to 12
+   with zero added points. Set both to zero to keep your tree unchanged.
+3. Weighted damage uses the average percentage gain with your skill weights.
+   PoB may not model trigger frequency or all conditional effects. Verify in game.
+   Guide XML preferences do not replace manual slot filters. Exact mode requires
+   matching guide bases or uniques for changed slots only.
+4. Optional resistance runes use empty sockets on unlocked armour, including
+   currently worn pieces. Enter a whole Exalted cost per ordinary rune. Zero
+   means you have enough. Blank skips it. Trade fees for runes are unknown.
+   Paid runes are excluded under a gold cap. Apply listed steps before equipping.
+
 ONE PLAN OUT, ONE BATCH BACK
 1. Return to Wayfinder. New saves appear automatically. Click Connect to saved
    build after checking the selected character. Select from PoB\Builds or
@@ -34,8 +54,8 @@ ONE PLAN OUT, ONE BATCH BACK
    utility or jewel slot has no suggested base, enter an English base or unique.
    A mixed plan uses one currency per row. A single-slot refresh uses the full
    available amount for that currency. All purchases still share one wallet.
-   Useful stats favors resistance and life and skips the bottom price band for
-   higher-budget weapons. Lowest price removes these preferences.
+   Trade priorities adapt to the selected damage skill. Flexible caps broaden
+   the pool. Repeat mixed searches to try other funded currencies per slot.
 3. PoB → Items → Trade for these items. Sign in through PoB if needed.
    Choose the same league and Instant buyout. Click Fill from Wayfinder,
    then Price All. Leave the window open. Stop pauses after the current row,
@@ -95,6 +115,13 @@ WAYFINDER 互联版   /   快速上手
 面板通过校验后可先关闭 PoB，再点“启用 Price All”并重开。更新后若按钮消失，
 请点“重新检查”。若不兼容，请重新解压互联版，使用内置 PoB。
 
+构筑目标
+同时装备雷鸣步伐与跃击时，新方案会按雷霆冲击输出、跃击蓝耗计算。请核对锁定
+装备与属性下限。加权伤害按勾选技能的百分比变化和权重计算。仅在选择过渡方案时
+允许元素抗性存在缺口，缺口不能扩大。默认最多调整 12 个共用属性节点，不加新点。
+填 0 可保持天赋不变。普通抗性符文只用于未锁定防具的空插槽。单价留空表示跳过，
+0 表示已有足够库存。设置金币上限时，不使用需要购买的符文。请在游戏内验证触发效果。
+
 每次升级
 1. 在 PoB 导入角色并按 Ctrl+S。返回后存档会自动出现，点击“连接角色存档”，选择同一角色，
    确认装备组和天赋树一致。填写英文赛季名、剩余预算、输出技能和防御下限。
@@ -135,3 +162,27 @@ Upstream https://www.python.org/downloads/release/python-31411/
 Offline checks from this folder: runtime\python.exe -B -X utf8 tests\check.py -v
 
 Additional checks: runtime\python.exe -B -X utf8 tests\test_bridge.py -v
+
+BETA 6  /  SEARCH AND RECOVERY
+1. Goals. Pick damage skills with positive PoB values. Set your league, budget,
+   minimums and any locked items. Use the build tips to check mana and skill grants.
+2. Gear. Choose a group or Customize to mix individual slots. Tick Compare only
+   these slots to set older offers aside. The owned items stay in every plan.
+3. Results. Even with no passing plan, browse active Gear candidates. Sort by
+   damage, effective HP or missing stats. Previews include owned items. They
+   do not guarantee that a swap works. Search this base creates an Instant
+   Buyout link at that price. Check the exact item and fee in the listing.
+4. Build around this requires that item at its listed price for one comparison.
+   Remove requirement to compare everything again. Sold retries alternatives.
+5. Optional +5 tests try one more shared change on up to eight sets, within
+   your limits. Enter ordinary rune prices to repair resistance in empty
+   unlocked armour sockets. Refund fees are separate. Search is bounded.
+
+第六版测试  /  搜索与排查
+1. 目标中选择 PoB 有正数的输出技能，设置赛季、预算、属性下限和装备锁定。
+2. 装备中选择类型或自选部位。可勾选仅比较所选部位，已购物品仍计入方案。
+3. 无匹配方案时仍可查看单件候选，按伤害、生存或缺口排序。预览计入已购物品，
+   不保证可以直接穿戴。可按基底与标价生成即时购买链接，请自行核对物品和手续费。
+4. 围绕此物品配装会按标价指定一件物品。取消指定可恢复比较，已售可重算备选。
+5. 可选额外测试在限制内为最多八套组合尝试多改一个共用 +5 节点，洗点费用另计。
+   填写普通符文单价后可在未锁定防具的空槽中补抗性。搜索范围有限。
