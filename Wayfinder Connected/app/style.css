@@ -89,3 +89,9 @@ footer button{font-size:12px;padding:5px 9px}
 .hero:has([data-key=chooseBuild]){margin-top:0;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
 @media(max-width:780px){.hero:has([data-key=chooseBuild]){grid-template-columns:1fr}.manual{padding:12px}}
 
+
+.locator{margin:clamp(16px,6vh,76px) auto;max-width:740px;padding:clamp(21px,4vw,42px);gap:20px}
+.locator h1{font-size:clamp(24px,4vw,34px)}
+.locator input{padding:13px 14px;font-size:16px}
+.locator #installMessage{margin-top:-10px}
+.locationPath{overflow-wrap:anywhere}

@@ -1,10 +1,11 @@
-"""Wayfinder Community. One private, loopback-only session per process."""
+"""Wayfinder Connected. One private, loopback-only session per process."""
 import atexit, json, os, secrets, subprocess, sys, threading, time, webbrowser
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 import planner as p
 import panel,bridge,hashlib
 
+VERSION='0.2.0-beta.2'
 PORT=48958
 ROOT=f'http://127.0.0.1:{PORT}'
 HOME=Path(__file__).resolve().parent
@@ -14,45 +15,84 @@ EXE='Path of Building-PoE2.exe'
 state={};job={};gate=threading.Lock()
 last=time.monotonic()
 
+picker_lock=threading.Lock()
+picker=None
+
+def installation(value):
+ if not isinstance(value,(str,Path)):raise ValueError('path')
+ raw=str(value).strip().strip('\u200e\u200f').strip()
+ if raw[:1] in ('"',"'") and raw[-1:]==raw[:1]:raw=raw[1:-1]
+ if not raw or len(raw)>32767 or any(ch in raw for ch in '\0\r\n'):raise ValueError('path')
+ path=Path(raw)
+ if not path.is_absolute() or len(path.drive)!=2:raise ValueError('path')
+ if path.name.casefold()==EXE.casefold():path=path.parent
+ elif path.suffix.lower() in ('.exe','.lnk','.xml','.zip'):raise ValueError('wrongfile')
+ if not path.is_dir():raise ValueError('path')
+ path=path.resolve()
+ if not (path/EXE).is_file():raise ValueError('wrongfolder')
+ if not all((path/k).is_file() for k in ('Launch.lua','lua51.dll','GameVersions.lua')):
+  raise ValueError('incomplete')
+ return path
+
 def install(path):
- if not path or not Path(path).is_absolute():return False
- folder=Path(path)
- if all((folder/k).is_file() for k in (EXE,'Launch.lua','lua51.dll','GameVersions.lua')):
-  os.environ['POE2_POB']=str(folder)
-  return True
- return False
+ try:folder=installation(path)
+ except (OSError,ValueError):return False
+ os.environ['POE2_POB']=str(folder)
+ return True
 
 def detect():
  candidates=[os.environ.get('POE2_POB')]
- if CFG.exists():candidates.append(CFG.read_text(encoding='utf8').strip())
+ try:candidates.append(CFG.read_text(encoding='utf-8-sig').strip())
+ except (OSError,UnicodeError):pass
  for key in ('ProgramFiles','ProgramFiles(x86)','LOCALAPPDATA','APPDATA'):
   if key in os.environ:
    for sub in ('','Programs'):
     candidates.append(Path(os.environ[key])/sub/'Path of Building Community (PoE2)')
  return any(install(path) for path in candidates)
 
+def cancel_picker():
+ with picker_lock:
+  if picker is not None and picker.poll() is None:picker.terminate()
+
 def browse():
- ps=Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
- script="""Add-Type -AssemblyName System.Windows.Forms
-[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new($false)
-$d=New-Object System.Windows.Forms.OpenFileDialog
-$d.Title='Select your installed Path of Building for PoE 2'
-$d.Filter='Path of Building (PoE2)|Path of Building-PoE2.exe'
-if ($d.ShowDialog() -eq 'OK'){[Console]::WriteLine($d.FileName)}"""
- result=subprocess.run([ps,'-NoProfile','-STA','-Command',script],capture_output=True,timeout=120,creationflags=subprocess.CREATE_NO_WINDOW)
- path=Path(result.stdout.decode('utf8').strip())
- if path.name!=EXE or not install(path.parent):raise ValueError('install')
- CFG.parent.mkdir(parents=True,exist_ok=True);CFG.write_text(str(path.parent),encoding='utf8')
- p.close();state.clear();p.cache.clear();p.parse.cache_clear();p.passives.graph.cache_clear()
+ global picker
+ with picker_lock:
+  if picker is not None:raise ValueError('picking')
+  try:
+   proc=subprocess.Popen([sys.executable,'-B','-X','utf8',str(HOME/'picker.py')],
+      stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
+      creationflags=subprocess.CREATE_NO_WINDOW)
+  except OSError:raise ValueError('picker')
+  picker=proc
+ try:
+  try:output,_=proc.communicate(timeout=120)
+  except subprocess.TimeoutExpired:
+   proc.kill();proc.communicate();raise ValueError('timeout')
+  if proc.returncode:raise ValueError('picker')
+  return dict(path=output.decode('utf8').strip())
+ finally:
+  with picker_lock:picker=None
+
+def save_installation(value):
+ try:folder=installation(value)
+ except OSError:raise ValueError('path')
+ try:
+  CFG.parent.mkdir(parents=True,exist_ok=True)
+  CFG.write_text(str(folder),encoding='utf8')
+ except OSError:raise ValueError('config')
+ cancel_picker()
+ p.close();state.clear();job.clear();p.cache.clear();p.parse.cache_clear();p.passives.graph.cache_clear()
+ os.environ['POE2_POB']=str(folder)
  return True
 
 def request(d):
  action=d['action']
- if action=='status':return dict(ready=detect(),panel=panel.status(),version='0.2.0-beta.1')
+ if action=='status':return dict(ready=detect(),panel=panel.status(),folder=os.environ.get('POE2_POB',''),version=VERSION)
  if action=='progress':return job.copy() if d.get('id')==job.get('id') else dict(error='expired')
+ if action=='browse':return browse()
  if not gate.acquire(False):raise ValueError('busy')
  try:
-  if action=='browse':return browse()
+  if action=='location':return save_installation(d.get('path'))
   if action=='library':return bridge.builds()
   if action=='read':return bridge.read(d['library'])
   if action=='panel':
@@ -119,7 +159,7 @@ class Handler(BaseHTTPRequestHandler):
   self.end_headers();self.wfile.write(body)
  def do_GET(self):
   if self.headers.get('Host')!=ROOT[7:]:return self.reply({},status=403)
-  if self.path=='/alive':return self.reply({'app':'wayfinder-connected','version':'0.2.0-beta.1'})
+  if self.path=='/alive':return self.reply({'app':'wayfinder-connected','version':VERSION})
   if self.path not in ('/','/graph.js','/graph.css','/connected.js','/app.js','/style.css'):return self.reply({},status=404)
   f=HOME/(self.path[1:] or 'index.html')
   self.reply(f.read_text(encoding='utf8').replace('__TOKEN__',TOKEN),{'.html':'text/html','.js':'text/javascript','.css':'text/css'}[f.suffix])
@@ -146,10 +186,17 @@ def main():
  except OSError:
   import urllib.request
   with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(ROOT+'/alive',timeout=2) as f:
-   if json.load(f).get('app')!='wayfinder-connected':raise
+   current=json.load(f)
+   if current.get('app')!='wayfinder-connected':raise
+   if current.get('version')!=VERSION and '--quiet' not in sys.argv:
+    import ctypes
+    ctypes.windll.user32.MessageBoxW(None,
+     'A different Wayfinder Connected version is running. Click Quit Wayfinder at the bottom of the old page, then start the new version again.\n\n旧版仍在运行。请在旧页面底部点击“退出 Wayfinder”，然后重新运行新版。',
+     'Wayfinder Connected',0x40040)
   if '--quiet' not in sys.argv:webbrowser.open(ROOT)
   return
  atexit.register(p.close)
+ atexit.register(cancel_picker)
  def idle():
   while True:
    time.sleep(60)

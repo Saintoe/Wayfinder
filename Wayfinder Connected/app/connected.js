@@ -1,3 +1,55 @@
+let editingInstall=false,installedFolder='',installDraft='',installError='',pickerPending=false,pickerAttempt=0;
+const locationHelp={
+ path:['Paste an existing local folder or the full path to Path of Building-PoE2.exe.','请粘贴本机已有的文件夹路径或 Path of Building-PoE2.exe 的完整路径。'],
+ wrongfolder:['This folder does not contain Path of Building-PoE2.exe. Open the folder containing the program and copy its address.','此文件夹中没有 Path of Building-PoE2.exe。请打开程序所在的文件夹并复制其地址。'],
+ wrongfile:['Choose Path of Building-PoE2.exe or its folder. Shortcuts, installers and build XML files cannot be used here.','请选择 Path of Building-PoE2.exe 或其所在文件夹。此处不能使用快捷方式、安装包或构筑 XML。'],
+ incomplete:['PoB files are missing. Extract the full PoB ZIP or repair the installation.','PoB 文件不完整。请完整解压 PoB 压缩包或修复安装。'],
+ config:['Wayfinder could not save the installation path under Local AppData. Check folder permissions.','无法在本地应用数据目录中保存安装路径。请检查文件夹权限。'],
+ picker:['Windows could not open the file picker. Paste the folder address below instead.','Windows 无法打开文件选择器。请在下方粘贴文件夹地址。'],
+ timeout:['The file picker timed out. Paste the folder path or browse again.','文件选择超时。请粘贴文件夹地址或重新浏览。'],
+ picking:['The Windows picker is open. Try Alt+Tab or paste a folder path below.','Windows 选择窗口已打开。可按 Alt+Tab 切换或在下方粘贴路径。'],
+ cancel:['No file selected. Paste a folder path or browse again.','未选择文件。请粘贴路径或重新浏览。']
+};
+function locator(){
+ const msg=pickerPending?'picking':installError;
+ return '<section class="stack locator"><div class="row"><span class="eyebrow">WAYFINDER  /  '+T('SETUP','设置')+'</span>'+
+ (ready?button('backInstall',T('Cancel','取消')):link('https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases',T('Get PoB 2','下载 PoB 2')))+'</div>'+
+ '<h1>'+T('Locate Path of Building 2','选择 PoB 2 安装位置')+'</h1>'+
+ '<p>'+T('Open the folder containing <b>Path of Building-PoE2.exe</b> in File Explorer. Press <b>Ctrl+L</b>, then <b>Ctrl+C</b> and paste the address here.','在文件资源管理器中打开 <b>Path of Building-PoE2.exe</b> 所在的文件夹，按 <b>Ctrl+L</b>，再按 <b>Ctrl+C</b>，将地址粘贴到下方。')+'</p>'+
+ '<label for="installPath">'+T('Installation folder or .exe path','安装目录或程序路径')+'<input type="text" id="installPath" spellcheck="false" autocomplete="off" maxlength="32767" value="'+esc(installDraft)+'" placeholder="C:\\Program Files\\Path of Building Community (PoE2)" aria-describedby="installMessage"></label>'+
+ '<p id="installMessage" role="status" class="'+(msg&&!['cancel','picking'].includes(msg)?'bad':'note')+'">'+(msg?esc(locationHelp[msg]?T(...locationHelp[msg]):error(msg)):T('Use only a trusted PoB 2 installation. Select your character XML in the next step.','请仅使用可信的 PoB 2 安装目录。下一步再选择角色 XML 存档。'))+'</p>'+
+ '<div class="line">'+button('savePath',T('Use this location','使用此路径'),'primary')+
+ '<button type="button" data-action="browse" '+(pickerPending?'disabled':'')+'>'+T(pickerPending?'Waiting for Windows…':'Browse for .exe',pickerPending?'等待选择…':'浏览 .exe 文件')+'</button></div>'+
+ '<small>'+T('If you only have a desktop shortcut, right-click it and choose Open file location.','只有桌面快捷方式时，右键点击快捷方式，选择“打开文件所在的位置”。')+'</small></section>'
+}
+async function saveLocation(){
+ if(busy)return;
+ const path=installDraft.trim();
+ if(!path){installError='path';render();$('installPath').focus();return}
+ ++pickerAttempt;pickerPending=false;installError='';
+ await task(T('Checking installation…','检查安装目录…'),async()=>{
+  try{
+   await api('location',{path});
+   editingInstall=false;installDraft='';
+   await detectConnection()
+  }catch(e){installError=e.message;render()}
+ })
+}
+async function pickLocation(){
+ if(busy||pickerPending)return;
+ const attempt=++pickerAttempt,initial=installDraft;
+ pickerPending=true;installError='';render();
+ try{
+  const {path}=await api('browse');
+  if(attempt!==pickerAttempt)return;
+  pickerPending=false;
+  if(path&&initial===installDraft){installDraft=path;return saveLocation()}
+  if(!path)installError='cancel'
+ }catch(e){if(attempt!==pickerAttempt)return;pickerPending=false;installError=e.message}
+ render()
+}
+document.addEventListener('input',e=>{if(e.target.id==='installPath'){installDraft=e.target.value;installError=''}});
+document.addEventListener('keydown',e=>{if(e.target.id==='installPath'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();saveLocation()}});
 let panelState='unsupported',savedBuilds=[],libraryId='',chosenBuild='',transfer=null,packet='',report=null,replaceBatch=true;
 function panelOK(){return ['existing','installed'].includes(panelState)}
 function connection(){
@@ -6,6 +58,7 @@ function connection(){
  return '<section class="stack"><div class="row"><h2>'+T('PoB connection','PoB 连接')+'</h2><span class="chip">'+(ok?T('Price All ready','已连接 Price All'):install?T('Stock PoB','原版 PoB'):T('Manual mode','手动模式'))+'</span></div>'+
  '<p>'+T(ok?'Open this same character in PoB before pricing. The connection uses a search plan and one batch of results on your clipboard.':install?'Optional. Close PoB first. Enabling Price All backs up Classes/TradeQuery.lua and adds three buttons to the trade window. You can undo it here.':'Unrecognized PoB panel. No files changed. Use manual offers or choose a compatible PoB 2 installation.',
  ok?'请先在 PoB 中打开同一角色。通过剪贴板发送一份搜索计划，再将整批结果传回。':install?'可选。请先关闭 PoB。启用 Price All 会备份 Classes/TradeQuery.lua 并在交易窗口添加三个按钮。可在此撤销。':'无法识别 PoB 交易面板。未修改文件。请使用手动报价或选择兼容的 PoB 2。')+'</p>'+
+ '<small class="locationPath">'+esc(installedFolder)+'</small>'+
  (install||undo?'<div class="line">'+button('panel',install?T('Enable Price All','启用 Price All'):T('Restore original PoB panel','还原 PoB 原版面板'),install?'primary':'',install?'enable':'undo')+'</div>':'')+
  (panelState==='existing'?'<small>'+T('Using an existing panel. Its original installer handles removal.','正在使用已有的面板。请通过原安装程序还原。')+'</small>':'')+'</section>'
 }
@@ -15,9 +68,9 @@ function libraryPicker(){
  '<div class="line">'+button('loadSave',T('Connect to saved build','连接角色存档'),'primary')+button('refreshList',T('Refresh list','刷新列表'))+'</div></div>'
 }
 async function detectConnection(){
- const st=await api('status');ready=st.ready;panelState=st.panel;
+ const st=await api('status');ready=st.ready;panelState=st.panel;installedFolder=st.folder||'';
  if(ready){
-  savedBuilds=await api('library');
+  try{savedBuilds=await api('library')}catch{savedBuilds=[]}
   if(!savedBuilds.some(x=>x.id===chosenBuild))chosenBuild=savedBuilds[0]?.id||''
  }
  render()

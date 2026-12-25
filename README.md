@@ -2,20 +2,20 @@
 
 **Compare gear upgrades against your Path of Building character before spending currency.** Wayfinder runs locally on Windows x64. The interface supports English and 简体中文. You can use your own build, with or without a guide.
 
-[Download the Windows beta](https://github.com/Saintoe/Wayfinder/releases/tag/v0.2.0-beta.1) · [中文说明](#中文说明)
+[Windows downloads](https://github.com/Saintoe/Wayfinder/releases) · [中文说明](#中文说明)
 
 ## Choose your edition
 
 | Edition | How you collect offers | PoB integration |
 | --- | --- | --- |
-| [Connected 0.2.0 beta](https://github.com/Saintoe/Wayfinder/releases/download/v0.2.0-beta.1/Wayfinder-Connected-0.2.0-beta.1-win-x64.zip) | Copy one search plan to PoB, price slots in sequence and return one batch | Optional change to the supported English PoB 2 v0.27.0 trade panel |
+| [Connected 0.2.0 beta 2](https://github.com/Saintoe/Wayfinder/releases/download/v0.2.0-beta.2/Wayfinder-Connected-0.2.0-beta.2-win-x64.zip) | Copy one search plan to PoB, price slots in sequence and return one batch | Optional change to the supported English PoB 2 v0.27.0 trade panel |
 | [Community 0.1.0 beta](https://github.com/Saintoe/Wayfinder/releases/download/v0.2.0-beta.1/Wayfinder-Community-0.1.0-beta.1-win-x64.zip) | Open Instant Buyout searches and paste English item text | Works with an unmodified installation |
 
 Both editions need [Path of Building Community for PoE 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases). Download a **Windows ZIP from Releases**. The source archives omit the embedded Python runtime. Each Windows ZIP has a separate SHA-256 checksum.
 
 ## First comparison
 
-1. Extract the entire ZIP, then double-click **Start Wayfinder.cmd**. Choose your trusted PoB 2 installation if prompted.
+1. If upgrading, click **Quit Wayfinder** at the bottom of the old page. Extract the full ZIP into a fresh folder and double-click **Start Wayfinder.cmd**. In Connected, if prompted, open the folder containing `Path of Building-PoE2.exe` in File Explorer. Press **Ctrl+L**, then **Ctrl+C**. Paste the folder address in Wayfinder and click **Use this location**. You can also choose **Browse for .exe**.
 2. For Connected, close PoB before choosing **Enable Price All**, then reopen it. If Wayfinder already shows **Price All ready**, skip this step.
 3. In PoB import **Passive Tree and Jewels** and **Items and Skills**. Verify your configuration and save the character with Ctrl+S.
 4. Open the same saved build in Wayfinder. Set your league, remaining currency, damage skills, minimum defenses and any equipment to keep.
@@ -34,8 +34,9 @@ Both editions need [Path of Building Community for PoE 2](https://github.com/Pat
 
 ## 中文说明
 
-Wayfinder 是《流放之路 2》的本地配装工具，支持 Windows x64。两版均需要英文版 PoB 2。请从 [Releases](https://github.com/Saintoe/Wayfinder/releases/tag/v0.2.0-beta.1) 下载对应的 Windows 压缩包，完整解压后双击 **Start Wayfinder.cmd**，点击右上角语言按钮切换简体中文。游戏数据及物品信息使用英文。
+Wayfinder 是《流放之路 2》的本地配装工具，支持 Windows x64。两版均需要英文版 PoB 2。请从 [Releases](https://github.com/Saintoe/Wayfinder/releases) 下载对应的 Windows 压缩包，完整解压后双击 **Start Wayfinder.cmd**，点击右上角语言按钮切换简体中文。游戏数据及物品信息使用英文。
 
+- 升级前请在旧版页面底部点击“退出 Wayfinder”。若互联版提示选择安装位置，打开包含 `Path of Building-PoE2.exe` 的文件夹，按 **Ctrl+L**、**Ctrl+C**，粘贴到页面并点击“使用此路径”。
 - **互联版 Connected** 通过剪贴板批量传输搜索和报价。仅对兼容的 PoB 2 v0.27.0 交易面板提供可选修改，支持备份和还原。
 - **社区版 Community** 保留原版 PoB，手动添加报价。两版都支持仓库物品比较。
 - 在 PoB 导入角色、天赋和装备并保存。打开同一存档，填写赛季、预算、技能和防御目标。

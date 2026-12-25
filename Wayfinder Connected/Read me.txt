@@ -1,11 +1,16 @@
-WAYFINDER CONNECTED   /   0.2.0-beta.1
+WAYFINDER CONNECTED   /   0.2.0-beta.2
 Windows x64 • English / 简体中文 • 中文说明见下方
 
 ONE-TIME SETUP
-1. Extract the ZIP. Run Start Wayfinder.cmd. It opens http://127.0.0.1:48958/
+1. If upgrading, use Quit Wayfinder at the bottom of the old page first.
+   Extract the entire new ZIP into a fresh folder. Run Start Wayfinder.cmd.
+   Open the local page at http://127.0.0.1:48958/
    Install the English Path of Building Community for PoE 2 first.
    https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases
-2. If needed, locate Path of Building-PoE2.exe. Only choose a trusted installation.
+2. If asked, open the folder containing Path of Building-PoE2.exe in Explorer.
+   Press Ctrl+L then Ctrl+C. Paste into Wayfinder and click Use this location.
+   You can also paste the full executable path or click Browse for .exe.
+   Only use a trusted PoB 2 installation. The character XML comes later.
    If you see Price All ready, skip to step 3. Otherwise close PoB, click Enable
    Price All and confirm. Reopen PoB. The patch only supports the exact stock
    TradeQuery.lua tested with PoB 2 v0.27.0. Different files are left alone.
@@ -74,7 +79,10 @@ SCOPE AND LOCAL DATA
 WAYFINDER 互联版   /   快速上手
 
 首次使用
-完整解压后运行 Start Wayfinder.cmd。选择可信的国际服英文版 PoB 2 安装程序。
+升级前请在旧版页面底部点击“退出 Wayfinder”。将新版本完整解压到新文件夹，
+运行 Start Wayfinder.cmd。若需选择安装位置，请打开包含 Path of Building-PoE2.exe
+的文件夹，按 Ctrl+L、Ctrl+C，粘贴到网页并点击“使用此路径”。也可直接选择该
+程序文件。请仅选择可信的英文版 PoB 2 安装目录。稍后再选择角色 XML。
 如显示“已连接 Price All”，无需重复安装。否则先关闭 PoB，在首页点击“启用
 Price All”并确认，然后重启 PoB。仅支持与已测试的 0.27.0 交易面板完全相同的
 文件。只修改 Classes/TradeQuery.lua。若不希望修改 PoB，可用社区版或手动报价。

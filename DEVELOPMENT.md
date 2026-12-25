@@ -17,6 +17,7 @@ Expand-Archive -LiteralPath $zip -DestinationPath runtime
 Add-Content -LiteralPath runtime\python314._pth -Encoding ascii -Value "`r`n..\app"
 .\runtime\python.exe -B -X utf8 tests\check.py -v
 if (Test-Path tests\test_bridge.py) { .\runtime\python.exe -B -X utf8 tests\test_bridge.py -v }
+if (Test-Path tests\test_location.py) { .\runtime\python.exe -B -X utf8 tests\test_location.py -v }
 .\runtime\python.exe -B -X utf8 app\server.py
 ```
 

@@ -4,6 +4,9 @@ from pathlib import Path
 
 BASE='4cd874d276a0b606261827e120a16422df974101c0103d230267c0fac159cfb3'
 PATCH='737f68a8de712151f134586c66140ef93ff384fcd6dd2603e5bab06cc752272f'
+# Prior Wayfinder variant with original listing text and additional swap rows.
+# It accepts the same clipboard format. Its own installer manages its backup.
+EXISTING='884ef57330acfd15f4cbc0a6ea782d820952f17de1a27bc555a0ec92138d1467'
 def sha(data):return hashlib.sha256(data).hexdigest()
 def files():
  root=Path(os.environ['POE2_POB']).resolve(strict=True)
@@ -16,6 +19,7 @@ def status():
   target,backup=files()
   h=sha(target.read_bytes())
   if h==BASE:return 'original'
+  if h==EXISTING:return 'existing'
   if h==PATCH:
    return 'installed' if backup.is_file() and sha(backup.read_bytes())==BASE else 'existing'
  except (OSError,KeyError,ValueError):pass
