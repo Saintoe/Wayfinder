@@ -25,6 +25,13 @@ class Connected(unittest.TestCase):
    self.assertEqual(q['status']['option'],'securable')
    self.assertEqual(q['filters']['req_filters']['filters']['lvl']['max'],80)
    if slot=='Weapon 1':self.assertEqual(q['filters']['trade_filters']['filters']['price']['option'],'divine')
+ def test_empty_jewel_socket(self):
+  self.b['info']['equipment'].pop('Jewel 44')
+  self.d.update(scope='Jewel 44')
+  request=json.loads(bridge.make_plan(self.b,self.d)['wire'][9:])
+  query=bridge.unpack_url(request['urls']['Socket #1'])
+  self.assertEqual(query['filters']['type_filters']['filters']['category']['option'],'jewel')
+  self.assertNotIn('type',query)
  def test_locked_and_single(self):
   self.d.update(locked=['Boots'],rows=[dict(slot='Helmet',status='owned')])
   slots=json.loads(bridge.make_plan(self.b,self.d)['wire'][9:])['urls']

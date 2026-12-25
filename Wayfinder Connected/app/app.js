@@ -83,8 +83,8 @@ function theme(){
 }
 function start(){
  if(!ready||editingInstall)return locator();
- const steps=[[T('Open your character','打开角色'),T('Pick your saved PoB 2 XML. Use any class, with or without a guide.','选择 PoB 2 的 XML 存档。职业不限，无需攻略。')],[T('Choose your priorities','确定提升目标'),T('Set spending limits, protect essential items and pick damage skills.','设置预算、锁定核心装备并选择输出技能。')],[T('Compare complete setups','比较整套方案'),T('Price unlocked slots in PoB and compare the whole batch in Wayfinder.','PoB 批量询价，Wayfinder 比较整套方案。')]];
- return connection()+'<section class="hero"><div class="stack"><span class="eyebrow">'+T('POE 2  /  CONNECTED','流放之路 2  /  互联版')+'</span><h1>'+T('Which upgrades are worth buying?','哪些装备值得换？')+'</h1><p>'+T('Compare gear on your own build before spending a single orb.','先在你的构筑上比较装备，再决定如何花费通货。')+'</p>'+libraryPicker()+'<div class="line">'+button('file',T('Browse XML','选择 XML'),'primary')+(!savedBuilds.length?button('refreshList',T('Refresh saves','刷新存档')):'')+'</div><small>'+T('Save with Ctrl+S in PoB, then refresh the list. Use Browse XML for a custom save folder.','在 PoB 按 Ctrl+S 后刷新列表。自定义存档目录请点击选择 XML。')+'</small></div><div class="steps">'+steps.map(([h,t],i)=>'<div class="step"><span class="pip">'+(i+1)+'</span><div><h3>'+h+'</h3><p>'+t+'</p></div></div>').join('')+'</div></section>'
+ const steps=[[T('Open your character','打开角色'),T('Import your character in PoB, save, then connect here.','在 PoB 导入并保存角色，返回后点击连接。')],[T('Choose your priorities','确定提升目标'),T('Set spending limits, protect essential items and pick damage skills.','设置预算、锁定核心装备并选择输出技能。')],[T('Compare complete setups','比较整套方案'),T('Price unlocked slots in PoB and compare the whole batch in Wayfinder.','PoB 批量询价，Wayfinder 比较整套方案。')]];
+ return connection()+'<section class="hero"><div class="stack"><span class="eyebrow">'+T('POE 2  /  CONNECTED','流放之路 2  /  互联版')+'</span><h1>'+T('Which upgrades are worth buying?','哪些装备值得换？')+'</h1><p>'+T('Compare gear on your own build before spending a single orb.','先在你的构筑上比较装备，再决定如何花费通货。')+'</p>'+libraryPicker()+'<div class="line">'+button('file',T('Browse XML','选择 XML'),'primary')+(!savedBuilds.length?button('refreshList',T('Refresh saves','刷新存档')):'')+'</div><small>'+T('Import your character in PoB and press Ctrl+S. Return here and click Connect to saved build. New saves appear automatically. Use Browse XML for a custom folder.','在 PoB 导入角色并按 Ctrl+S。返回后存档会自动出现，点击“连接角色存档”。自定义目录请点击“选择 XML”。')+'</small></div><div class="steps">'+steps.map(([h,t],i)=>'<div class="step"><span class="pip">'+(i+1)+'</span><div><h3>'+h+'</h3><p>'+t+'</p></div></div>').join('')+'</div></section>'
 }
 function skill(k){
  const x=b.skills[k];return x?x.name+(x.part!==x.name?' · '+x.part:'')+' #'+k.split('.')[0]:T('Saved skill','存档技能')
@@ -185,7 +185,7 @@ function render(top=false){
  const opened=[...$('app').querySelectorAll('details')].map(x=>x.open);
  theme();
  document.title=T('Wayfinder · Connected','Wayfinder · 互联版');
- document.querySelector('footer').innerHTML='<div class="row"><span>0.2.0-beta.3 · '+T("This product isn’t affiliated with or endorsed by Grinding Gear Games in any way.","本产品与 Grinding Gear Games 无关联，亦未获其认可。")+'</span>'+button('quit',T('Quit Wayfinder','退出 Wayfinder'))+'</div>';
+ document.querySelector('footer').innerHTML='<div class="row"><span>0.2.0-beta.4 · '+T("This product isn’t affiliated with or endorsed by Grinding Gear Games in any way.","本产品与 Grinding Gear Games 无关联，亦未获其认可。")+'</span>'+button('quit',T('Quit Wayfinder','退出 Wayfinder'))+'</div>';
  $('app').innerHTML=editingInstall?locator():!b?start():'<section class="stack"><div class="row"><h2>'+esc(b.hero)+' · '+T('Level ','等级 ')+num(b.level)+'</h2><div class="line">'+
  (Object.keys(b.sets).length>1?select('itemset',T('Equipment set','装备组'),b.itemset,Object.entries(b.sets)):'')+
  button('changeInstall',T('Change installation','更改安装位置'))+(libraryId?button('reloadSave',T('Reload PoB save','重新读取 PoB 存档')):'')+button('close',T('Close build','关闭构筑'))+'</div></div>'+
@@ -198,7 +198,7 @@ function render(top=false){
 }
 function help(){
  $('guide').innerHTML='<div class="stack"><div class="row"><h2>'+T('Quick start','使用说明')+'</h2>'+button('dismiss','×')+'</div>'+
- [T('Save your character in PoB 2. Choose its XML here. Only open files and installations you trust.','在 PoB 2 中保存角色，选择对应的 XML 文件。仅使用可信文件与安装目录。'),
+ [T('Open bundled PoB, import your character and press Ctrl+S. Return and connect to your save. Only open trusted files.','打开内置 PoB，导入角色后按 Ctrl+S。返回并连接角色存档。仅使用可信文件。'),
  T('Set goals and the currency you can spend. Optionally load a second build as a guide. This copies its item bases and unique names as filters.','设定目标和可用通货。也可以载入第二份构筑作参考，将其中的装备基底和暗金名称用作筛选条件。'),
  T('Gear → Copy searches to PoB. In Items → Trade for these items, select Instant buyout. Fill from Wayfinder → Price All → Copy results for Wayfinder. Back here, click Paste & optimize.','装备 → 复制搜索到 PoB。PoB 的 Items → Trade for these items 选择 Instant buyout。依次点击 Fill from Wayfinder → Price All → Copy results for Wayfinder。返回这里点击粘贴并优化。'),
  T('Compare in PoB. Plans use your original skills, tree and configuration. Damage gains are averaged by percentage. Mana and defenses use the primary skill.','用 PoB 比较方案。计算保留原有技能、天赋和配置，按各技能伤害增幅的平均值评分。续航与防御采用主技能数据。'),
@@ -308,7 +308,7 @@ function update(el){
  if(['amount','currency','fee'].includes(part))return;
  let v=el.type==='checkbox'?el.checked:el.value;
  if(part==='input'){input=v;return}
- if(part==='chooseBuild'){chosenBuild=v;return}
+ if(part==='chooseBuild'){chosenBuild=v;manualBuild=v;return}
  if(part==='packet'){packet=v;return}
  if(part==='replaceBatch'){replaceBatch=v;return}
  if(['league','budget','goal','damage','primary','ssf','bridgeCoin','bridgeCap','bridgeMode','scope','locked','rule','filter','treePoints','treeSwaps','elements','chaos','minimums','manaMode'].includes(part)){

@@ -5,7 +5,7 @@ from pathlib import Path
 import planner as p
 import panel,bridge,hashlib,re
 
-VERSION='0.2.0-beta.3'
+VERSION='0.2.0-beta.4'
 PORT=48958
 ROOT=f'http://127.0.0.1:{PORT}'
 HOME=Path(__file__).resolve().parent
@@ -133,12 +133,13 @@ def request(d):
  action=d['action']
  if action=='progress':return job.copy() if d.get('id')==job.get('id') else dict(error='expired')
  if action=='browse':return browse()
+ # Listing save names is read-only and must not block a click on Connect.
+ if action=='library':return bridge.builds()
  if not gate.acquire(False):raise ValueError('busy')
  try:
   if action=='status':return connection()
   if action=='launchBundled':return launch_bundled()
   if action=='location':return save_installation(bundled() if d.get('useBundle') else d.get('path'))
-  if action=='library':return bridge.builds()
   if action=='read':return bridge.read(d['library'])
   if action=='panel':
    if not detect() or d.get('confirm')!='TradeQuery.lua':raise ValueError('panel')
@@ -247,6 +248,8 @@ def main():
    time.sleep(60)
    if time.monotonic()-last>14400 and not gate.locked():server.shutdown();return
  threading.Thread(target=idle,daemon=True).start()
- if '--quiet' not in sys.argv:webbrowser.open(ROOT)
- with server:server.serve_forever()
+ # Some configured browsers wait for the page before returning from open().
+ with server:
+  if '--quiet' not in sys.argv:threading.Thread(target=webbrowser.open,args=(ROOT,),daemon=True).start()
+  server.serve_forever()
 if __name__=='__main__':main()

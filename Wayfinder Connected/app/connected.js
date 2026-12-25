@@ -80,12 +80,37 @@ function libraryPicker(){
  return '<div class="stack">'+select('chooseBuild',T('Saved characters · newest first','角色存档 · 最新优先'),chosenBuild,savedBuilds.map(x=>[x.id,x.name+' · '+(x.origin==='Portable'?T('Portable','便携版'):T('Documents','文档'))]))+
  '<div class="line">'+button('loadSave',T('Connect to saved build','连接角色存档'),'primary')+button('refreshList',T('Refresh list','刷新列表'))+'</div></div>'
 }
+let manualBuild='',scanningSaves=false,libraryGeneration=0;
+function setLibrary(files){
+ savedBuilds=files;
+ if(!files.some(x=>x.id===manualBuild))manualBuild='';
+ chosenBuild=manualBuild||files[0]?.id||''
+}
+function onSaveScreen(){
+ return ready&&!b&&!editingInstall&&!busy&&!document.hidden&&$('app')&&!$('guide').open
+}
+async function scanSaves(){
+ if(!onSaveScreen()||scanningSaves)return;
+ const generation=libraryGeneration;
+ scanningSaves=true;
+ try{
+  const files=await api('library');
+  if(!onSaveScreen()||generation!==libraryGeneration||document.activeElement?.dataset.key==='chooseBuild')return;
+  if(JSON.stringify(savedBuilds)===JSON.stringify(files))return;
+  setLibrary(files);
+  render()
+ }catch{/* Keep the last good list. The refresh button retries explicitly. */}
+ finally{scanningSaves=false}
+}
+window.addEventListener('focus',scanSaves);
+document.addEventListener('visibilitychange',scanSaves);
+setInterval(scanSaves,5000);
 async function detectConnection(){
- const st=await api('status');ready=st.ready;panelState=st.panel;installedFolder=st.folder||'';
+ ++libraryGeneration;
+ const st=await api('status');if(installedFolder!==st.folder)manualBuild='';ready=st.ready;panelState=st.panel;installedFolder=st.folder||'';
  hasBundle=st.hasBundle;usingBundle=st.usingBundle;pobVersion=st.pobVersion;panelCode=st.panelCode;
  if(ready){
-  try{savedBuilds=await api('library')}catch{savedBuilds=[]}
-  if(!savedBuilds.some(x=>x.id===chosenBuild))chosenBuild=savedBuilds[0]?.id||''
+  try{setLibrary(await api('library'))}catch{setLibrary([])}
  }
  render()
 }

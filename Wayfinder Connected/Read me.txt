@@ -1,4 +1,4 @@
-WAYFINDER CONNECTED   /   0.2.0-beta.3
+WAYFINDER CONNECTED   /   0.2.0-beta.4
 Windows x64 • English / 简体中文 • 中文说明见下方
 
 ONE-TIME SETUP
@@ -24,7 +24,8 @@ ONE-TIME SETUP
    configuration. Press Ctrl+S. Keep this same build and equipment set open.
 
 ONE PLAN OUT, ONE BATCH BACK
-1. Wayfinder → Connect to saved build. Choose your save from PoB\Builds or
+1. Return to Wayfinder. New saves appear automatically. Click Connect to saved
+   build after checking the selected character. Select from PoB\Builds or
    Documents\Path of Building (PoE2)\Builds, or use Browse XML. Set your actual English
    league name, remaining budget, skills, defenses and locked equipment.
    The optional guide XML only supplies base types and unique names.
@@ -95,7 +96,7 @@ WAYFINDER 互联版   /   快速上手
 请点“重新检查”。若不兼容，请重新解压互联版，使用内置 PoB。
 
 每次升级
-1. 在 PoB 导入角色并保存。Wayfinder 点击“连接角色存档”，选择同一角色，
+1. 在 PoB 导入角色并按 Ctrl+S。返回后存档会自动出现，点击“连接角色存档”，选择同一角色，
    确认装备组和天赋树一致。填写英文赛季名、剩余预算、输出技能和防御下限。
 2. 装备 → 复制搜索到 PoB。默认一次复制所有未锁定部位。需要时在下方展开部位
    条件，指定英文基底、暗金名称或最低属性。混合搜索为每行选一种通货。

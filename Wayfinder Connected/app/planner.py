@@ -193,6 +193,7 @@ def search(build,d):
  if coin not in CUR or slot not in build['info']['slots'] or not price:raise ValueError('amount')
  cats={'Helmet':'armour.helmet','Body Armour':'armour.chest','Boots':'armour.boots','Gloves':'armour.gloves',
        'Ring 1':'accessory.ring','Ring 2':'accessory.ring','Belt':'accessory.belt','Amulet':'accessory.amulet'}
+ if slot.startswith('Jewel '):cats[slot]='jewel'
  req={'lvl':{'max':build['info']['level']}}
  filters={'trade_filters':{'filters':{'price':dict(option=coin,max=price)}},'req_filters':{'filters':req}}
  if slot in cats:filters['type_filters']={'filters':{'category':{'option':cats[slot]}}}
