@@ -1,0 +1,134 @@
+WAYFINDER   /   COMMUNITY EDITION   0.1.0-beta.1
+Windows x64 • English / 简体中文 • 中文说明见下方
+
+FIRST RUN
+1. Install a trusted copy of Path of Building Community for PoE 2. Tested with 0.27.0.
+   https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases
+2. Extract the entire ZIP to its own folder. Double-click Start Wayfinder.cmd.
+   The local interface opens at http://127.0.0.1:48957/ in your default browser.
+   If asked, choose the installed Path of Building-PoE2.exe. No PoB patch is needed.
+   Use the language button beside the sun/moon to switch languages. ? opens help.
+3. Import your character into PoB. Set the active skills, gear, passive tree and
+   combat conditions you actually use, then save. In Wayfinder, open the saved XML.
+   A common location is Documents\Path of Building (PoE2)\Builds.
+
+YOUR FIRST COMPARISON
+1. Goals. Start with Balanced and your main damage skill. Tick additional skills for
+   bossing or clearing. Choose strict DPS if every selected skill must improve.
+   Set resistance floors and the currency you are willing to spend. Use the exact
+   English league name. Lock core items you want to keep. Stash only is for SSF.
+   A second guide XML is optional. It sets base and unique filters for replacements.
+   Your own tree, skills and configuration remain the foundation of the calculation.
+2. Gear. Generate links for unlocked slots, or search one slot at a time. Searches
+   open on the official site. Check league, filters, seller, availability and fees.
+   For weapons, jewels, charms or flasks supply an English base or unique name if
+   there is no suggestion. A gray suggestion applies only to the search.
+   Copy the full English item text, including Rarity, and paste it into the same
+   slot in Wayfinder. Paste several listings for that slot together if convenient.
+   Set the price and fee first. A ~b/o or ~price line overrides the fallback price.
+   Check each imported price. Use Correct price or fee to fix it. Zero means free.
+   Add at least two choices for the slot if you want alternatives when one sells.
+3. Results. Compare in PoB. Review the stat changes, each selected skill, any
+   suggested attribute changes and remaining costs. Save a new PoB copy for
+   inspection. Keep your original. Buy manually after verifying the listing.
+   Sold excludes that offer and recalculates from the others. Owned fixes a
+   replacement in the plan at no further cost. Enter your remaining wallet.
+   Without more matches, add alternatives or adjust your constraints.
+   Refresh your actual character in PoB after changing gear or levelling.
+
+WHAT THE NUMBERS MEAN
+• The engine ranks combinations of the offers you supply. It can retain current
+  gear. It does not crawl the market, check stock, monitor accounts or buy items.
+  The starting price caps allocate two shares each to body armour and main hand,
+  one to other unlocked slots, with a minimum of one orb. Currencies are alternatives.
+  The whole plan is checked against the actual budget. Prices are whole orbs.
+  An optional manual rate models converting whole Divines to Exalted. With a gold
+  limit, missing fees disqualify purchases. Refund fees and gem costs are separate.
+• Balanced weights average relative selected skill damage and effective HP most.
+  Defense, mana, chaos resistance, physical max hit and matching item targets can
+  affect ordering. A positive score may still sacrifice a stat. Use hard minimums
+  and strict checks as needed. The score is a preference, not a market valuation.
+  Mana time estimates continuous primary use without kills or flasks.
+• Up to 440 offers. The shortlist tests up to 64, 192 or 512 combinations and
+  presents up to three passing plans. A larger pool may contain better combinations.
+  A failed search means no passing upgrade was found among the tested choices.
+• Uses weapon set 1 for shopping. Slot types are drawn from the saved build.
+  Supports active PoB equipment sets, assigned jewel sockets and available charms.
+  For charms and flasks enter a target base, unique or text. Matching utility items
+  get a small bonus. Their temporary effects are excluded from comparison and export.
+  Identical item text is treated as a single item across slots.
+• Uses PoB's reported player DPS or combined DPS where available. Minions,
+  triggers, weapon swaps and conditional effects may require manual verification.
+  Checks PoB warnings and retention of reported links for enabled skill groups.
+  Check actual sockets, gem availability and special mechanics in game. The passive
+  planner only considers up to 12 shared +5 attribute changes and up to 10 adjacent
+  +5 nodes. Only enter points you have available. Use trusted XML files and items.
+• Language switches the interface. Item data, skill names, identifiers, PoB warnings
+  and trade searches retain English. Future game, PoB or trade changes may affect
+  compatibility. This beta has not been tested on every build or class.
+
+LOCAL DATA
+One active build at a time. Wayfinder uses a loopback server, no cloud account,
+tracking or telemetry. Your XML is processed locally. Browser storage remembers
+theme and language. The optional Remember setting keeps offers and settings keyed
+by the exact XML and equipment set. Uncheck it to remove that plan. Clear site
+data for 127.0.0.1:48957 to remove all. Changing a save creates a new plan.
+The PoB location is saved in %LOCALAPPDATA%\WayfinderCommunity\pob.txt
+when you use the file picker. Quit Wayfinder stops the server. Idle timeout is four
+hours. Never expose it to the network. Do not share exported XML without reviewing
+character identifiers, notes and private data. Share only the clean distribution ZIP.
+
+──────────────────────────────────────────
+WAYFINDER 社区版   /   快速上手
+
+首次启动
+1. 安装可信来源的国际服英文版 PoB 2，已用 0.27.0 测试。下载地址见上文。
+2. 完整解压压缩包，双击 Start Wayfinder.cmd。默认浏览器会打开本地页面。
+   如果未自动找到 PoB，请选择已安装的 Path of Building-PoE2.exe。无需修改 PoB。
+   点击右上角日月图标旁的“简体中文”或“English”切换语言。问号按钮可查看帮助。
+3. 在 PoB 中导入角色，确认技能、装备、天赋和战斗配置，再保存。在 Wayfinder
+   打开保存的 XML。常见位置为 文档 → Path of Building (PoE2) → Builds。
+
+三步比较
+1. 目标。先选“均衡”和主输出技能。可以同时勾选清图、打王技能。如果要求每个
+   技能都提升，请勾选严格 DPS 条件。设置抗性下限、赛季英文名和剩余预算。
+   锁定不想替换的装备。独狼玩家可选择“仅仓库”。无需攻略。可选的第二份攻略
+   XML 仅提供装备基底和暗金名称筛选条件，计算仍然使用你自己的技能和天赋。
+2. 装备。按预算生成未锁定部位的即时购买链接，或逐个部位搜索。武器、珠宝、
+   药剂及护符若无建议，请填写英文基底或暗金名称。灰色建议只用于搜索。
+   请在官方交易网站核对赛季、价格和金币手续费。复制包含 Rarity 的完整英文
+   物品文本，粘贴至对应部位。可以一次粘贴同部位的多个报价。先填写默认价格
+   和手续费，~b/o 或 ~price 行会覆盖默认价格。添加后可修改价格或手续费。
+   零价为仓库物品。每个部位添加多个备选，便于售出时替换。
+3. 方案。点击“用 PoB 比较”，核对各技能 DPS、防御、属性改点及总价。可另存
+   PoB 副本再检查，保留原存档。购买须手动完成。标记“已售”会排除该物品并
+   重新计算。标记“已购”会锁定物品且不再扣费，记得填写剩余预算。
+   无合适方案时，检查排除原因，增加备选或调整条件。升级后重新导入角色并保存。
+
+计算范围与隐私
+• 不自动抓取市场、确认库存或购买。初始搜索上限为主手和胸甲各两份，其他部位
+  各一份，每项至少一颗。各通货为备选，比较时再检查总预算。仅支持整数定价。
+  可手动输入整颗神圣石换崇高石的汇率。设置金币上限后，手续费未知的报价
+  会被排除。洗点费用、技能宝石费用另计。
+• 最多导入 440 条报价，按所选深度最多测试 64、192 或 512 套，显示最多三套。
+  优先比较技能伤害平均增幅和有效生命池，也考虑其他指标和装备目标。部分属性
+  可能下降，可设置硬性下限。续航按连续施放主技能估算，不含击杀及药剂。
+• 仅购买第一武器组装备。药剂、护符需指定基底、暗金或文字目标，匹配后少量
+  加分，计算及导出关闭临时效果。相同文本视为同一件物品。天赋建议仅限最多
+  12 个共用 +5 属性节点改动和 10 个相邻新节点。请按实际可用点数填写。
+• 计算依赖 PoB 可提供的数据。请自行确认插槽、召唤物、触发效果及切换武器等
+  特殊机制。物品、技能名、PoB 原生警告及交易搜索保留英文。未测试全部流派。
+• 只打开可信的文件。一次使用一个构筑。XML 在本机处理，主题和语言分别保存。
+  可选记忆功能按 XML 和装备组分别记录。取消勾选可删除当前记录。清除本地站点
+  数据可删除全部记录。导出文件可能包含角色及备注等信息，请勿直接公开。
+  选择安装目录后会记录在 %LOCALAPPDATA%\WayfinderCommunity\pob.txt。
+  使用页尾按钮退出。请勿将本地服务暴露到网络。
+
+NOTICES / 声明
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
+本产品与 Grinding Gear Games 无关联，亦未获其认可。
+Independent community utility. Path of Building Community headless Lua components
+are included under app\PoB-LICENSE.md. Python 3.14.11 embedded distribution is
+included under runtime\LICENSE.txt. The module search path includes the app folder.
+Upstream https://www.python.org/downloads/release/python-31411/
+Offline checks from this folder: runtime\python.exe -B -X utf8 tests\check.py -v

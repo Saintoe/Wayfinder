@@ -1,0 +1,36 @@
+wf-passive-tree{display:grid;grid-template-columns:minmax(220px,31%) minmax(0,1fr);gap:14px;margin:14px 0 10px;align-items:start}
+.branchChoices{display:grid;gap:7px;max-height:368px;overflow:auto;padding:2px}
+.branchChoices button{width:100%;text-align:left;display:flex;align-items:center;gap:10px;padding:12px;border-radius:15px;white-space:normal;background:var(--panel);color:var(--ink);font-size:14px;line-height:1.4}
+.branchChoices button span{display:grid;place-items:center;flex:none;border-radius:50%;width:25px;height:25px;background:var(--fill);font-weight:650}
+.treeAdvice .branchChoices small{display:block;margin-top:3px;font-size:12px;letter-spacing:normal}
+.branchChoices button[aria-pressed=true]{background:var(--tint);box-shadow:inset 0 0 0 1px var(--accent)}
+.branchChoices button[aria-pressed=true] span,.branchCanvas .branchPin[aria-pressed=true]{background:var(--accent);color:var(--panel)}
+.branchView{border:1px solid var(--edge);background:var(--panel);border-radius:18px;overflow:hidden;min-width:0}
+.branchControls{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 12px;border-top:1px solid var(--edge);color:var(--muted);font-size:13px}
+.treeAdvice .branchToggle{color:var(--accent);background:var(--fill);padding:7px 12px;font-size:13px;white-space:normal}
+.branchCanvas{position:relative;height:310px;overflow:hidden;isolation:isolate}
+.branchCanvas.overview{height:clamp(330px,52vh,485px)}
+.branchCanvas svg{display:block;width:100%;height:100%}
+.branchCanvas path{fill:none;stroke:var(--edge);stroke-width:2;stroke-linecap:round}
+.branchCanvas path.allocated{stroke:var(--mint);stroke-width:3;opacity:.65}
+.branchCanvas path.focus{stroke:var(--accent);stroke-width:5}
+.branchCanvas.overview path{stroke-width:1.6}
+.branchCanvas circle{fill:var(--panel);stroke:var(--edge);stroke-width:2}
+.branchCanvas circle.allocated{fill:var(--mint);stroke:var(--panel);stroke-width:1}
+.branchCanvas circle.focus{fill:var(--accent);stroke:var(--panel)}
+.branchCanvas circle.origin{fill:var(--panel);stroke:none}
+.branchCanvas .anchorBox{fill:var(--tint);stroke:var(--accent);stroke-width:1}
+.branchCanvas text{font:600 13px var(--font);fill:var(--ink)}
+.treeAdvice .branchCanvas .branchPin{position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);border-radius:50%;padding:0;width:32px;height:32px;min-height:0;font-size:15px;font-weight:700;line-height:1;color:var(--accent);background:var(--panel);box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--accent);border:none}
+.treeAdvice .branchCanvas.overview .branchPin{width:22px;height:22px;font-size:12px;box-shadow:0 0 0 1.5px var(--accent)}
+.treeAdvice .branchPin[aria-pressed=true],.treeAdvice .branchPin:hover{z-index:1}
+.treeAdvice .branchCanvas .branchPin[aria-pressed=true]{background:var(--accent);color:var(--panel)}
+@media(max-width:760px){
+ wf-passive-tree{grid-template-columns:minmax(0,1fr);gap:9px}
+ .branchChoices{max-height:226px;gap:5px}
+ .branchChoices button{padding:8px 10px}
+ .branchCanvas{height:270px}
+ .branchCanvas.overview{height:335px}
+ .branchControls{padding:7px 9px;font-size:12px}
+}
+@media(max-width:640px){#treeSummary{display:block;margin-top:4px}}

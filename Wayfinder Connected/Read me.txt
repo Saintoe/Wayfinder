@@ -1,0 +1,118 @@
+WAYFINDER CONNECTED   /   0.2.0-beta.1
+Windows x64 • English / 简体中文 • 中文说明见下方
+
+ONE-TIME SETUP
+1. Extract the ZIP. Run Start Wayfinder.cmd. It opens http://127.0.0.1:48958/
+   Install the English Path of Building Community for PoE 2 first.
+   https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases
+2. If needed, locate Path of Building-PoE2.exe. Only choose a trusted installation.
+   If you see Price All ready, skip to step 3. Otherwise close PoB, click Enable
+   Price All and confirm. Reopen PoB. The patch only supports the exact stock
+   TradeQuery.lua tested with PoB 2 v0.27.0. Different files are left alone.
+   If you do not wish to modify PoB, use manual offers or the Community ZIP.
+3. Import your character in PoB. Check active equipment, tree, main skill and
+   configuration. Press Ctrl+S. Keep this same build and equipment set open.
+
+ONE PLAN OUT, ONE BATCH BACK
+1. Wayfinder → Connect to saved build. Choose a save from Documents →
+   Path of Building (PoE2) → Builds or use Browse XML. Set your actual English
+   league name, remaining budget, skills, defenses and locked equipment.
+   The optional guide XML only supplies base types and unique names.
+2. Gear → Copy searches to PoB. One clipboard message covers all matching,
+   unlocked slots. To change a slot, open Slot filters below. If a weapon,
+   utility or jewel slot has no suggested base, enter an English base or unique.
+   A mixed plan uses one currency per row. A single-slot refresh uses the full
+   available amount for that currency. All purchases still share one wallet.
+   Useful stats favors resistance and life and skips the bottom price band for
+   higher-budget weapons. Lowest price removes these preferences.
+3. PoB → Items → Trade for these items. Sign in through PoB if needed.
+   Choose the same league and Instant buyout. Click Fill from Wayfinder,
+   then Price All. Leave the window open. Stop pauses after the current row,
+   Price All resumes. Honor PoB's rate-limit waits. Resolve any PoB errors first.
+4. Click Copy results for Wayfinder. In Wayfinder, click Paste & optimize.
+   If clipboard access is unavailable, press Ctrl+V in step 3 before clicking.
+   No individual imports needed. Copy fresh searches after changing the plan.
+   A partial batch imports only rows with offers. Refresh replaces matching
+   imported slots and currencies. Owned and Sold records are kept.
+5. Inspect stat changes, passive suggestions, mana time and each selected skill.
+   Save PoB copy exports a separate XML. Find listing opens an Instant Buyout
+   search for that base, seller and price if known. Verify item, price, gold
+   and availability before buying manually. PoB may omit gold fees. Unknown
+   fees are excluded if a gold cap is set. Enter fees manually in Gear or leave
+   that cap blank and check them in game.
+6. Sold tries alternatives immediately. To get new offers, expand Slot filters
+   under Gear and click Refresh this slot on the item, then repeat steps 2–4.
+   Mark purchased offers Owned and enter the remaining budget. After leveling
+   or changing gear, save again in PoB and select Reload PoB save. For files
+   opened through Browse XML, open the new XML again.
+
+SCOPE AND LOCAL DATA
+• No automatic purchases, account credentials or game controls. The optional
+  panel calls PoB's native Price Item callbacks sequentially. Native PoB handles
+  trade requests. The clipboard can contain queries, item data, prices, gold and
+  public seller names. Keep it private. Never paste login or session information.
+• PoB set 1 equipment, supported charm slots, flasks and allocated jewels.
+  Utility preferences compare selected rolls and quality or match explicit
+  targets. Temporary effects are off. Mana estimates assume continuous primary
+  use. Check sockets, triggers, minions and conditional effects manually.
+• Up to 440 offers. Shortlists test up to 64, 192 or 512 combinations and
+  present up to three plans. Whole orbs only. Optional Divine → Exalted rate
+  is entered manually. Gem and respec costs are separate. Up to 12 shared
+  attribute changes and 10 adjacent new nodes. Enter only points you have.
+• One build per session. The browser stores language and theme. Remember is
+  optional per XML and equipment set. Uncheck to remove the saved plan.
+  Only use trusted XML. The app runs on loopback. Use Quit to stop the server.
+  The selected PoB path and verified original file backup are kept under
+  %LOCALAPPDATA%\WayfinderConnected. To undo, close PoB, close the build in
+  Wayfinder and click Restore original PoB panel. Existing panels without a
+  Connected backup use the original installer's undo function. The app refuses
+  to overwrite unrecognized or updated panels. No other PoB files are changed.
+  After PoB updates recheck compatibility. Use the Community package for
+  stock PoB. Share only the clean ZIP, never your save or clipboard.
+
+──────────────────────────────────────────
+WAYFINDER 互联版   /   快速上手
+
+首次使用
+完整解压后运行 Start Wayfinder.cmd。选择可信的国际服英文版 PoB 2 安装程序。
+如显示“已连接 Price All”，无需重复安装。否则先关闭 PoB，在首页点击“启用
+Price All”并确认，然后重启 PoB。仅支持与已测试的 0.27.0 交易面板完全相同的
+文件。只修改 Classes/TradeQuery.lua。若不希望修改 PoB，可用社区版或手动报价。
+
+每次升级
+1. 在 PoB 导入角色并保存。Wayfinder 点击“连接角色存档”，选择同一角色，
+   确认装备组和天赋树一致。填写英文赛季名、剩余预算、输出技能和防御下限。
+2. 装备 → 复制搜索到 PoB。默认一次复制所有未锁定部位。需要时在下方展开部位
+   条件，指定英文基底、暗金名称或最低属性。混合搜索为每行选一种通货。
+3. PoB → Items → Trade for these items。在 PoB 登录并选择相同赛季和
+   Instant buyout。依次点 Fill from Wayfinder → Price All。保持窗口打开。
+   Stop 在当前行完成后暂停，再点 Price All 继续。请等待 PoB 的限流倒计时。
+4. PoB 点击 Copy results for Wayfinder。回到 Wayfinder 点击“粘贴并优化”。
+   若浏览器无剪贴板权限，在第 3 步文本框按 Ctrl+V 再点击。无需逐件导入。
+5. 查看方案和天赋建议，可导出 PoB 副本。点击“查看报价”，核对卖家、词缀、
+   价格和金币手续费，再手动购买。PoB 可能不提供金币费用。设定金币上限时，
+   未知手续费的报价将被排除。可在装备页补填费用，或留空上限并自行核对。
+6. 标记已售会自动尝试其他报价。若需新报价，在装备页展开已导入报价，点击
+   “刷新此部位”再重复步骤 2–4。已购物品锁定后，请填写剩余预算。
+   升级后重新保存 PoB 并点击“重新读取 PoB 存档”。手动选择的 XML 需重新打开。
+
+注意事项
+• 交易由 PoB 原生按钮执行。Wayfinder 不处理账号凭证，也不会自动购买。剪贴板
+  含搜索、价格、物品和公开卖家名等信息，请勿分享剪贴板或含角色信息的存档。
+• 最多 440 条报价，按深度测试最多 64、192 或 512 套，显示最多三套。仅支持
+  整数定价。临时药剂与护符效果不计入常驻属性，技能插槽与特殊机制请自行确认。
+• 主题及语言单独保存。构筑及报价可选记忆，按 XML 和装备组分别保存。
+  设置和备份保存在 %LOCALAPPDATA%\WayfinderConnected。若要撤销，请关闭
+  PoB 和当前构筑，在首页点击“还原 PoB 原版面板”。之前安装的面板请用原安装
+  工具还原。新版或其他修改过的文件不会被覆盖。PoB 更新后请重新检查兼容性。
+
+NOTICES / 声明
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
+本产品与 Grinding Gear Games 无关联，亦未获其认可。
+Independent community utility. Path of Building Community headless Lua components
+are included under app\PoB-LICENSE.md. Python 3.14.11 embedded distribution is
+included under runtime\LICENSE.txt. The module search path includes the app folder.
+Upstream https://www.python.org/downloads/release/python-31411/
+Offline checks from this folder: runtime\python.exe -B -X utf8 tests\check.py -v
+
+Additional checks: runtime\python.exe -B -X utf8 tests\test_bridge.py -v

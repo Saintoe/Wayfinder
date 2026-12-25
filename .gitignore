@@ -1,0 +1,13 @@
+**/runtime/
+**/__pycache__/
+*.pyc
+*.log
+*.xml
+*.bak
+*.zip
+*.sha256
+.env*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
